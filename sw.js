@@ -8,7 +8,7 @@
  *    版本戳变更后 URL 变化 → 自动取新文件，不污染旧缓存。
  *  - API / 上传 / 跨域请求：永不缓存，直接走网络。
  */
-const CACHE_NAME = 'zhiyan-agent-v20260911-clean4';
+const CACHE_NAME = 'zhiyan-agent-v20261208-1';
 const PRECACHE_URLS = ['./', 'manifest.json', 'assets/icons/icon-192.png', 'assets/icons/icon-512.png'];
 
 // 解析 ?v= 版本戳为可比较的序号（如 20260911-clean3 → [20260911, 3]）；无版本戳返回 null
@@ -39,7 +39,7 @@ self.addEventListener('activate', (event) => {
         const cache = await caches.open(CACHE_NAME);
         const keys = await cache.keys();
         // (1) 历史遗留：旧主应用脚本（无版本戳/旧戳）一律清掉，保证下次 fetch 走网络拿新版
-        const stale = new Set(keys.filter((r) => r.url.includes('/js/app.v3.19.js') || /\/js\/app-\d+.*\.js/.test(r.url)));
+        const stale = new Set(keys.filter((r) => r.url.includes('/js/app.v3.19.js') || /\/js\/app-\d+.*\.js/.test(r.url) || r.url.includes('/js/config.js') || r.url.includes('/js/pages-shim.js')));
         // (2) 通用规则：凡同路径但 search（版本戳）不同的缓存条目，只保留版本戳最新的一条，其余旧条目删除
         const byPath = new Map();
         keys.forEach((r) => {
