@@ -5,8 +5,8 @@
 仓库地址：<https://github.com/dongmingkun/zhiyan--agent>
 在线体验（GitHub Pages）：<https://dongmingkun.github.io/zhiyan--agent/>
 
-> **GitHub Pages 托管前端页面，FastAPI 后端运行在本机并通过公网隧道接入。**
-> 演示电脑关机或隧道重启时，页面仍可打开，但登录/问答等接口会暂时不可用。
+> **GitHub Pages 托管静态前端并内置浏览器本地降级模式**：无云端后端时，注册、登录、演示账号（`demo`/`demo123`）、知识体系、刷题题库、错题本、矩阵计算与 2D/3D 几何可视化均可直接使用。
+> 若需云端大模型问答与跨设备同步，可按下方「云端部署后端（Render）」上线 FastAPI 服务，并在 `gh-pages` 分支的 `js/config.js` 填写后端 HTTPS 地址（或访问 `https://dongmingkun.github.io/zhiyan--agent/?api_base=你的后端地址`）。
 > 完整演示也可观看提交材料中的演示视频，或按下方「启动」在本地运行。
 > “当前版本”指本次可核对的前端与所提供后端源码，不代表已取得生产数据库或模型权重。
 
@@ -57,6 +57,16 @@ cp .env.example .env
 
 管理员初始密码通过 `ADMIN_PASSWORD` 配置；没有配置时不会创建固定密码管理员。演示种子导入默认关闭，仅在独立空库明确需要演示数据时设置 `ENABLE_DEMO_SEED=true`。本仓库的 `data/seed_data.json` 已脱敏，只保留 `demo` 演示账号及其学习记录；原始完整历史种子不随仓库公开。
 
+## 云端部署后端（Render）并与 GitHub Pages 联调
+
+仓库根目录已提供 `render.yaml`（Render Blueprint）与 `Dockerfile`：
+
+1. 登录 [Render](https://render.com/)，点击 **New + → Blueprint**，授权并选择本仓库 `dongmingkun/zhiyan--agent`。
+2. Render 会自动读取 `render.yaml` 构建容器镜像，并预配置 `ALLOWED_ORIGINS=https://dongmingkun.github.io`、`ENABLE_DEMO_SEED=true` 与健康检查 `/api/version`；在环境变量中填入 `LLM_API_KEY`（如讯飞星火或 DeepSeek 密钥）即可启动。
+3. 部署完成后获得公网 HTTPS 地址（如 `https://zhiyan-agent-backend.onrender.com`）：
+   - **永久生效**：更新 `gh-pages` 分支 `js/config.js` 中的 `DEFAULT_API_BASE` 为该地址并推送；
+   - **临时测试**：直接访问 `https://dongmingkun.github.io/zhiyan--agent/?api_base=https://你的Render域名`（或 `?api_base=local` 切回本地降级模式）。
+
 ## 文件分类
 
 | 分类 | 目录 / 文件 | 作用 |
@@ -73,7 +83,7 @@ cp .env.example .env
 | 可下载成果 | `uploads/downloads/`、`uploads/downloads.html` | 当前 APK、演示资料、自编样卷、实验报告 |
 | 当前指南 | `README.md`、`技术报告.md` | 启动指南与当前版技术报告（含竞赛对照表、模型接入与 ServiceID） |
 | 归档资料 | `docs/archive/` | 核验证据（audit/）与历史文档（history/），仅供追溯 |
-| 部署配置 | `.env.example`、`requirements*.txt`、`Dockerfile`、`Procfile` | 环境模板、基础/可选依赖和部署入口 |
+| 部署配置 | `.env.example`、`requirements*.txt`、`Dockerfile`、`Procfile`、`render.yaml` | 环境模板、基础/可选依赖与云端/容器部署入口 |
 
 运行数据集中在 `data/` 目录，后台与维护工具按此约定读取：
 

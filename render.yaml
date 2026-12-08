@@ -1,0 +1,23 @@
+# Render Blueprint 一键部署配置（https://render.com/docs/blueprint-spec）
+# 在 Render 控制台选择 "New +" -> "Blueprint"，连接本仓库即可自动构建并上线 FastAPI 后端。
+services:
+  - type: web
+    name: zhiyan-agent-backend
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/version
+    envVars:
+      - key: ALLOWED_ORIGINS
+        value: https://dongmingkun.github.io
+      - key: AUTH_SECRET
+        generateValue: true
+      - key: ENABLE_DEMO_SEED
+        value: "true"
+      - key: RAG_ENABLED
+        value: "true"
+      - key: LLM_BASE_URL
+        value: https://spark-api-open.xf-yun.com/v1
+      - key: LLM_MODEL
+        value: spark-x
+      - key: LLM_API_KEY
+        sync: false
