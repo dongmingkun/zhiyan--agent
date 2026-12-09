@@ -35,6 +35,72 @@
     { code: '§18', id: 'effects', title: '效果演示', desc: '典型题型可验证求解全流程样例', group: '目录' }
   ];
 
+  var ED_PALETTES = [
+    {
+      key: 'tech-obsidian',
+      name: '深空星轨',
+      desc: '深邃科技蓝青 · 默认',
+      isDark: true,
+      swatches: ['#0B1221', '#38BDF8', '#2DD4BF'],
+      primary: '#38BDF8',
+      secondary: '#2DD4BF',
+      signal: '#F59E0B',
+      ink: '#EEF4FF',
+      rgbPrimary: '56, 189, 248',
+      rgbSecondary: '45, 212, 191',
+      rgbSignal: '245, 158, 11'
+    },
+    {
+      key: 'tech-quantum',
+      name: '量子矩阵',
+      desc: '深翠碳黑 · 科学计算',
+      isDark: true,
+      swatches: ['#061317', '#2DD4BF', '#FBBF24'],
+      primary: '#2DD4BF',
+      secondary: '#38BDF8',
+      signal: '#FBBF24',
+      ink: '#ECFEFF',
+      rgbPrimary: '45, 212, 191',
+      rgbSecondary: '56, 189, 248',
+      rgbSignal: '251, 191, 36'
+    },
+    {
+      key: 'tech-titanium',
+      name: '钛银星港',
+      desc: '航天午夜 · 蓝橙遥测',
+      isDark: true,
+      swatches: ['#0F1420', '#60A5FA', '#FB923C'],
+      primary: '#60A5FA',
+      secondary: '#93C5FD',
+      signal: '#FB923C',
+      ink: '#F1F5FF',
+      rgbPrimary: '96, 165, 250',
+      rgbSecondary: '147, 197, 253',
+      rgbSignal: '251, 146, 60'
+    },
+    {
+      key: 'academic-paper',
+      name: '牛津典藏',
+      desc: '经典暖纸 · 日间浅色',
+      isDark: false,
+      swatches: ['#F8F6F0', '#16324F', '#8A6B2F'],
+      primary: '#16324F',
+      secondary: '#8A6B2F',
+      signal: '#8C2D23',
+      ink: '#141921',
+      rgbPrimary: '22, 50, 79',
+      rgbSecondary: '138, 107, 47',
+      rgbSignal: '140, 45, 35'
+    }
+  ];
+
+  function getPaletteObj(key) {
+    for (var i = 0; i < ED_PALETTES.length; i++) {
+      if (ED_PALETTES[i].key === key) return ED_PALETTES[i];
+    }
+    return ED_PALETTES[0];
+  }
+
   // ---------- 全量 16 项原侧边栏功能星宿（4 内环主星 + 12 外环星宿） ----------
   var STAR_DOMAINS = [
     { key: 'all', label: '全部星域 · 16' },
@@ -224,8 +290,8 @@
     }
   }
 
-  // ---------- 1. 可复用 Vue 3 全屏动态星状导航组件（16 枚带框星宿按钮 + 全屏椭圆星轨） ----------
-  function createStarConstellationComponent(Vue, motionState, pushToast) {
+  // ---------- 1. 可复用 Vue 3 全屏动态星状导航组件（16 枚带框星宿按钮 + 科技雷达扫描星轨） ----------
+  function createStarConstellationComponent(Vue, motionState, paletteRef, pushToast) {
     function starPath(cx, cy, rOuter, rInner, points) {
       var n = points || 8;
       var pts = [];
@@ -286,8 +352,8 @@
           var targetSpeed = isHovered.value ? 0 : 1;
           speedScale += (targetSpeed - speedScale) * 0.14;
           if (speedScale > 0.004) {
-            innerOffset.value = (innerOffset.value + dt * 4.2 * speedScale) % 360;
-            outerOffset.value = (outerOffset.value - dt * 2.1 * speedScale) % 360;
+            innerOffset.value = (innerOffset.value + dt * 5.6 * speedScale) % 360;
+            outerOffset.value = (outerOffset.value - dt * 2.8 * speedScale) % 360;
           }
         }
 
@@ -495,6 +561,10 @@
 
         function onPointerUp() { isDragging.value = false; }
 
+        var pal = computed(function () {
+          return getPaletteObj(paletteRef.value);
+        });
+
         var mobileWheelNodes = computed(function () {
           var inOff = innerOffset.value;
           return STAR_NODES.filter(function (n) { return n.orbit === 'inner'; }).map(function (n) {
@@ -514,6 +584,7 @@
         });
 
         return {
+          pal: pal,
           domains: STAR_DOMAINS,
           activeDomain: activeDomain,
           activeStarId: activeStarId,
@@ -553,29 +624,32 @@
               '<span class="ed-star-toolbar-sub ed-topbar-hide-sm">ATLAS COELESTIS · 16 FUNCTION STARS · 悬停稳停 · 拖拽旋盘</span>' +
             '</div>' +
             '<div class="ed-star-header-right">' +
-              '<button v-for="d in domains" :key="d.key" type="button" class="ed-star-filter-btn" :class="{ active: activeDomain === d.key }" @click="selectDomain(d.key)">{{ d.label }}</button>' +
+              '<div class="ed-star-filters">' +
+                '<button v-for="d in domains" :key="d.key" type="button" class="ed-star-filter-btn" :class="{ active: activeDomain === d.key }" @click="selectDomain(d.key)">{{ d.label }}</button>' +
+              '</div>' +
               '<button type="button" class="ed-star-orbit-ctrl" @click="toggleOrbit">{{ orbitRunning ? "暂停星轨" : "运行星轨" }}</button>' +
             '</div>' +
           '</div>' +
 
           '<div ref="arenaEl" class="ed-star-arena is-draggable" :class="{ \'is-dragging\': isDragging }" @mouseenter="isHovered = true" @mouseleave="isHovered = false; onPointerUp()" @mousedown="onPointerDown" @mousemove="onPointerMove" @mouseup="onPointerUp">' +
+            '<div class="ed-star-radar-sweep" aria-hidden="true"></div>' +
             '<span class="ed-star-quad-mark q-tl">IV · 画像与我的</span>' +
             '<span class="ed-star-quad-mark q-tr">I · 学习体系</span>' +
             '<span class="ed-star-quad-mark q-br">II · 计算探索</span>' +
             '<span class="ed-star-quad-mark q-bl">III · 测试巩固</span>' +
 
-            '<!-- 底层精准 SVG 椭圆星轨、刻度、星宿连线与中心星芒 -->' +
+            '<!-- 底层精准 SVG 椭圆星轨、刻度、能量流连线与中心星芒（实时响应配色） -->' +
             '<svg class="ed-star-bg-svg" :viewBox="\'0 0 \' + geom.w + \' \' + geom.h" aria-hidden="true">' +
-              '<ellipse :cx="geom.cx" :cy="geom.cy" :rx="geom.rxBezel" :ry="geom.ryBezel" fill="none" stroke="rgba(138,107,47,0.34)" stroke-width="1" />' +
-              '<ellipse :cx="geom.cx" :cy="geom.cy" :rx="geom.rxBezel - 7" :ry="geom.ryBezel - 6" fill="none" stroke="rgba(22,50,79,0.12)" stroke-width="0.8" />' +
-              '<line v-for="(tk, i) in bezelTicks" :key="\'tk-\' + i" :x1="tk.x1" :y1="tk.y1" :x2="tk.x2" :y2="tk.y2" :stroke="tk.major ? \'rgba(138,107,47,0.52)\' : \'rgba(138,107,47,0.20)\'" :stroke-width="tk.major ? 1.2 : 0.8" />' +
-              '<line v-for="(ry, rIdx) in compassRays" :key="\'ry-\' + rIdx" :x1="ry.x1" :y1="ry.y1" :x2="ry.x2" :y2="ry.y2" :stroke="ry.cardinal ? \'rgba(22,50,79,0.11)\' : \'rgba(138,107,47,0.10)\'" :stroke-dasharray="ry.cardinal ? \'\' : \'3 4\'" stroke-width="0.9" />' +
-              '<ellipse :cx="geom.cx" :cy="geom.cy" :rx="geom.rxOut" :ry="geom.ryOut" fill="none" stroke="rgba(138,107,47,0.32)" stroke-dasharray="5 5" stroke-width="1.1" />' +
-              '<ellipse :cx="geom.cx" :cy="geom.cy" :rx="geom.rxIn" :ry="geom.ryIn" fill="none" stroke="rgba(22,50,79,0.22)" stroke-width="1.1" />' +
-              '<path :d="centerStarSvg" fill="rgba(138,107,47,0.08)" stroke="rgba(138,107,47,0.42)" stroke-width="1" />' +
-              '<line class="ed-star-ray-active" :x1="geom.cx" :y1="geom.cy" :x2="activeStar.x" :y2="activeStar.y" stroke="#8C2D23" stroke-width="1.8" stroke-dasharray="4 3" />' +
-              '<line v-for="n in innerNodes" :key="\'sp-\' + n.id" :x1="geom.cx" :y1="geom.cy" :x2="n.x" :y2="n.y" :stroke="activeStarId === n.id ? \'#8C2D23\' : \'rgba(22,50,79,0.20)\'" :stroke-width="activeStarId === n.id ? 1.6 : 1" />' +
-              '<line v-for="e in edges" :key="\'ed-\' + e.key" class="ed-star-edge" :x1="e.x1" :y1="e.y1" :x2="e.x2" :y2="e.y2" :stroke="e.highlight ? \'#8A6B2F\' : \'#16324F\'" :stroke-opacity="e.highlight ? 0.88 : (e.dim ? 0.05 : 0.16)" :stroke-width="e.highlight ? 1.8 : 1" />' +
+              '<ellipse :cx="geom.cx" :cy="geom.cy" :rx="geom.rxBezel" :ry="geom.ryBezel" fill="none" :stroke="\'rgba(\' + pal.rgbSecondary + \',0.38)\'" stroke-width="1.1" />' +
+              '<ellipse :cx="geom.cx" :cy="geom.cy" :rx="geom.rxBezel - 7" :ry="geom.ryBezel - 6" fill="none" :stroke="\'rgba(\' + pal.rgbPrimary + \',0.18)\'" stroke-width="0.9" />' +
+              '<line v-for="(tk, i) in bezelTicks" :key="\'tk-\' + i" :x1="tk.x1" :y1="tk.y1" :x2="tk.x2" :y2="tk.y2" :stroke="tk.major ? (\'rgba(\' + pal.rgbPrimary + \',0.58)\') : (\'rgba(\' + pal.rgbSecondary + \',0.24)\')" :stroke-width="tk.major ? 1.3 : 0.85" />' +
+              '<line v-for="(ry, rIdx) in compassRays" :key="\'ry-\' + rIdx" :x1="ry.x1" :y1="ry.y1" :x2="ry.x2" :y2="ry.y2" :stroke="ry.cardinal ? (\'rgba(\' + pal.rgbPrimary + \',0.16)\') : (\'rgba(\' + pal.rgbSecondary + \',0.12)\')" :stroke-dasharray="ry.cardinal ? \'\' : \'3 4\'" stroke-width="0.9" />' +
+              '<ellipse :cx="geom.cx" :cy="geom.cy" :rx="geom.rxOut" :ry="geom.ryOut" fill="none" :stroke="\'rgba(\' + pal.rgbSecondary + \',0.36)\'" stroke-dasharray="5 5" stroke-width="1.15" />' +
+              '<ellipse :cx="geom.cx" :cy="geom.cy" :rx="geom.rxIn" :ry="geom.ryIn" fill="none" :stroke="\'rgba(\' + pal.rgbPrimary + \',0.32)\'" stroke-width="1.2" />' +
+              '<path :d="centerStarSvg" :fill="\'rgba(\' + pal.rgbPrimary + \',0.09)\'" :stroke="\'rgba(\' + pal.rgbSecondary + \',0.46)\'" stroke-width="1" />' +
+              '<line class="ed-star-ray-active" :x1="geom.cx" :y1="geom.cy" :x2="activeStar.x" :y2="activeStar.y" :stroke="pal.signal" stroke-width="1.9" stroke-dasharray="5 3" />' +
+              '<line v-for="n in innerNodes" :key="\'sp-\' + n.id" :x1="geom.cx" :y1="geom.cy" :x2="n.x" :y2="n.y" :stroke="activeStarId === n.id ? pal.signal : (\'rgba(\' + pal.rgbPrimary + \',0.26)\')" :stroke-width="activeStarId === n.id ? 1.7 : 1.05" />' +
+              '<line v-for="e in edges" :key="\'ed-\' + e.key" class="ed-star-edge" :class="{ \'is-highlight\': e.highlight }" :x1="e.x1" :y1="e.y1" :x2="e.x2" :y2="e.y2" :stroke="e.highlight ? pal.secondary : pal.primary" :stroke-opacity="e.highlight ? 0.92 : (e.dim ? 0.06 : 0.22)" :stroke-width="e.highlight ? 1.9 : 1" />' +
             '</svg>' +
 
             '<!-- 中心双框八芒星主枢纽 -->' +
@@ -597,12 +671,13 @@
           '<!-- 移动端：触控交互星盘（4 主星动态公转）+ 按星域筛选的带框双列网格 -->' +
           '<div class="ed-star-mobile-wrap">' +
             '<div class="ed-star-mobile-wheel" aria-label="移动端核心星状导航">' +
+              '<div class="ed-star-radar-sweep" aria-hidden="true"></div>' +
               '<svg class="ed-star-mobile-svg" viewBox="0 0 320 240" aria-hidden="true">' +
-                '<ellipse cx="160" cy="120" rx="134" ry="96" fill="none" stroke="rgba(138,107,47,0.34)" stroke-dasharray="4 4" stroke-width="1" />' +
-                '<ellipse cx="160" cy="120" rx="104" ry="82" fill="none" stroke="rgba(22,50,79,0.22)" stroke-width="1" />' +
-                '<line x1="26" y1="120" x2="294" y2="120" stroke="rgba(22,50,79,0.08)" stroke-width="1" />' +
-                '<line x1="160" y1="24" x2="160" y2="216" stroke="rgba(22,50,79,0.08)" stroke-width="1" />' +
-                '<line v-for="mn in mobileWheelNodes" :key="\'ml-\' + mn.id" x1="160" y1="120" :x2="(mn.px * 3.2).toFixed(1)" :y2="(mn.py * 2.4).toFixed(1)" stroke="rgba(138,107,47,0.52)" stroke-width="1.2" />' +
+                '<ellipse cx="160" cy="120" rx="134" ry="96" fill="none" :stroke="\'rgba(\' + pal.rgbSecondary + \',0.38)\'" stroke-dasharray="4 4" stroke-width="1" />' +
+                '<ellipse cx="160" cy="120" rx="104" ry="82" fill="none" :stroke="\'rgba(\' + pal.rgbPrimary + \',0.32)\'" stroke-width="1.1" />' +
+                '<line x1="26" y1="120" x2="294" y2="120" :stroke="\'rgba(\' + pal.rgbPrimary + \',0.14)\'" stroke-width="1" />' +
+                '<line x1="160" y1="24" x2="160" y2="216" :stroke="\'rgba(\' + pal.rgbPrimary + \',0.14)\'" stroke-width="1" />' +
+                '<line v-for="mn in mobileWheelNodes" :key="\'ml-\' + mn.id" x1="160" y1="120" :x2="(mn.px * 3.2).toFixed(1)" :y2="(mn.py * 2.4).toFixed(1)" :stroke="\'rgba(\' + pal.rgbSecondary + \',0.58)\'" stroke-width="1.25" />' +
               '</svg>' +
               '<button type="button" class="ed-star-mobile-center" @click="onCenterClick">' +
                 '<span class="ed-star-m-ctitle">{{ mode === "overlay" ? "首页" : "秩研" }}</span>' +
@@ -640,8 +715,8 @@
     };
   }
 
-  // ---------- 2. 首页工程制图坐标辅助线 ----------
-  function initEditorialDraftingCanvas(motionState) {
+  // ---------- 2. 首页动态科技粒子星网 + 指针遥测坐标画布 ----------
+  function initEditorialDraftingCanvas(motionState, paletteRef) {
     var hero = document.querySelector('.home-hero.home-hero-v2');
     if (!hero || hero.querySelector('.ed-draft-canvas')) return;
 
@@ -655,15 +730,32 @@
 
     var w = 0, h = 0, dpr = 1;
     var pointer = { tx: -1, ty: -1, x: -1, y: -1, active: false };
+    var nodes = [];
+
+    function seedNodes() {
+      nodes = [];
+      var count = w < 600 ? 14 : 26;
+      for (var i = 0; i < count; i++) {
+        nodes.push({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          vx: (Math.random() - 0.5) * 0.42,
+          vy: (Math.random() - 0.5) * 0.28,
+          r: 1.3 + Math.random() * 1.4,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+    }
 
     function resize() {
       var rect = hero.getBoundingClientRect();
       w = Math.max(300, Math.floor(rect.width));
-      h = Math.max(160, Math.floor(rect.height));
+      h = Math.max(96, Math.floor(rect.height));
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.floor(w * dpr);
       canvas.height = Math.floor(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      seedNodes();
     }
 
     hero.addEventListener('mousemove', function (e) {
@@ -676,24 +768,72 @@
 
     hero.addEventListener('mouseleave', function () { pointer.active = false; }, { passive: true });
 
-    function draw() {
+    function draw(ts) {
       requestAnimationFrame(draw);
       if (motionState.mode === 'reduced' || document.hidden) return;
       var homePanel = document.getElementById('view-home');
       if (homePanel && !homePanel.classList.contains('active')) return;
 
       ctx.clearRect(0, 0, w, h);
-      var isDark = document.documentElement.getAttribute('data-theme') === 'dark' || document.body.classList.contains('dark-theme');
-      var ruleColor = isDark ? 'rgba(132, 169, 204, 0.16)' : 'rgba(22, 50, 79, 0.11)';
-      var markColor = isDark ? 'rgba(213, 118, 104, 0.55)' : 'rgba(140, 45, 35, 0.45)';
-      var textColor = isDark ? 'rgba(178, 173, 163, 0.55)' : 'rgba(125, 120, 110, 0.65)';
+      var pal = getPaletteObj(paletteRef.value);
+      var t = (ts || 0) * 0.0012;
+
+      // 持续漂移粒子与拓扑连线
+      for (var i = 0; i < nodes.length; i++) {
+        var nd = nodes[i];
+        nd.x += nd.vx;
+        nd.y += nd.vy;
+        if (nd.x < -8) nd.x = w + 8;
+        if (nd.x > w + 8) nd.x = -8;
+        if (nd.y < -8) nd.y = h + 8;
+        if (nd.y > h + 8) nd.y = -8;
+      }
+
+      var maxDist = w < 600 ? 78 : 112;
+      for (var a = 0; a < nodes.length; a++) {
+        var na = nodes[a];
+        for (var b = a + 1; b < nodes.length; b++) {
+          var nb = nodes[b];
+          var dx = na.x - nb.x;
+          var dy = na.y - nb.y;
+          var d = Math.hypot(dx, dy);
+          if (d < maxDist) {
+            var alpha = (1 - d / maxDist) * (pal.isDark ? 0.24 : 0.14);
+            ctx.strokeStyle = 'rgba(' + pal.rgbPrimary + ',' + alpha.toFixed(3) + ')';
+            ctx.lineWidth = 0.85;
+            ctx.beginPath();
+            ctx.moveTo(na.x, na.y);
+            ctx.lineTo(nb.x, nb.y);
+            ctx.stroke();
+          }
+        }
+        var pulse = 0.45 + 0.35 * Math.sin(t * 2.2 + na.phase);
+        ctx.fillStyle = 'rgba(' + (a % 3 === 0 ? pal.rgbSecondary : pal.rgbPrimary) + ',' + (pulse * (pal.isDark ? 0.72 : 0.42)).toFixed(3) + ')';
+        ctx.beginPath();
+        ctx.arc(na.x, na.y, na.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
       if (!pointer.active) return;
 
-      pointer.x += (pointer.tx - pointer.x) * 0.16;
-      pointer.y += (pointer.ty - pointer.y) * 0.16;
+      pointer.x += (pointer.tx - pointer.x) * 0.18;
+      pointer.y += (pointer.ty - pointer.y) * 0.18;
 
-      ctx.strokeStyle = ruleColor;
+      // 光标引力连线
+      for (var k = 0; k < nodes.length; k++) {
+        var nk = nodes[k];
+        var pd = Math.hypot(nk.x - pointer.x, nk.y - pointer.y);
+        if (pd < 120) {
+          ctx.strokeStyle = 'rgba(' + pal.rgbSecondary + ',' + ((1 - pd / 120) * 0.48).toFixed(3) + ')';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(pointer.x, pointer.y);
+          ctx.lineTo(nk.x, nk.y);
+          ctx.stroke();
+        }
+      }
+
+      ctx.strokeStyle = 'rgba(' + pal.rgbPrimary + ', 0.24)';
       ctx.lineWidth = 1;
       ctx.setLineDash([4, 4]);
       ctx.beginPath();
@@ -702,15 +842,15 @@
       ctx.stroke();
       ctx.setLineDash([]);
 
-      ctx.strokeStyle = markColor;
+      ctx.strokeStyle = 'rgba(' + pal.rgbSignal + ', 0.85)';
       ctx.beginPath();
-      ctx.moveTo(pointer.x - 5, pointer.y); ctx.lineTo(pointer.x + 5, pointer.y);
-      ctx.moveTo(pointer.x, pointer.y - 5); ctx.lineTo(pointer.x, pointer.y + 5);
+      ctx.moveTo(pointer.x - 6, pointer.y); ctx.lineTo(pointer.x + 6, pointer.y);
+      ctx.moveTo(pointer.x, pointer.y - 6); ctx.lineTo(pointer.x, pointer.y + 6);
       ctx.stroke();
 
       var nx = (((pointer.x / w) - 0.5) * 4).toFixed(2);
       var ny = ((0.5 - (pointer.y / h)) * 2).toFixed(2);
-      ctx.fillStyle = textColor;
+      ctx.fillStyle = 'rgba(' + pal.rgbPrimary + ', 0.85)';
       ctx.font = '11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
       ctx.fillText('(' + nx + ', ' + ny + ')', Math.min(w - 92, pointer.x + 10), Math.max(18, pointer.y - 8));
     }
@@ -751,10 +891,46 @@
 
     Vue.createApp({
       setup: function () {
+        var ref = Vue.ref;
         var computed = Vue.computed;
+        var onMounted = Vue.onMounted;
+        var onBeforeUnmount = Vue.onBeforeUnmount;
         var currentTitle = computed(function () { return getViewTitle(stateRefs.currentView.value); });
         var user = stateRefs.user;
         var starNavMode = stateRefs.starNavMode;
+        var paletteKey = stateRefs.palette;
+        var motionMode = stateRefs.motionMode;
+        var paletteOpen = ref(false);
+        var paletteWrapEl = ref(null);
+
+        var currentPalette = computed(function () {
+          return getPaletteObj(paletteKey.value);
+        });
+
+        function togglePaletteMenu() {
+          paletteOpen.value = !paletteOpen.value;
+        }
+        function choosePalette(key) {
+          actions.setPalette(key);
+          paletteOpen.value = false;
+        }
+        function onDocClick(e) {
+          if (!paletteOpen.value) return;
+          if (paletteWrapEl.value && !paletteWrapEl.value.contains(e.target)) {
+            paletteOpen.value = false;
+          }
+        }
+        function onEsc(e) {
+          if (e.key === 'Escape' && paletteOpen.value) paletteOpen.value = false;
+        }
+        onMounted(function () {
+          document.addEventListener('click', onDocClick);
+          window.addEventListener('keydown', onEsc);
+        });
+        onBeforeUnmount(function () {
+          document.removeEventListener('click', onDocClick);
+          window.removeEventListener('keydown', onEsc);
+        });
 
         function goHome() {
           if (window.App && typeof App.switchView === 'function') App.switchView('home');
@@ -772,9 +948,18 @@
           }
         }
         return {
+          palettes: ED_PALETTES,
+          paletteKey: paletteKey,
+          currentPalette: currentPalette,
+          motionMode: motionMode,
+          paletteOpen: paletteOpen,
+          paletteWrapEl: paletteWrapEl,
           currentTitle: currentTitle,
           user: user,
           starNavMode: starNavMode,
+          togglePaletteMenu: togglePaletteMenu,
+          choosePalette: choosePalette,
+          toggleMotion: actions.toggleMotion,
           goHome: goHome,
           openStarOverlay: actions.openStarOverlay,
           openCmd: actions.openCmd,
@@ -800,6 +985,40 @@
             '</button>' +
           '</div>' +
           '<div class="ed-topbar-right">' +
+            '<div ref="paletteWrapEl" class="ed-palette-wrap">' +
+              '<button type="button" class="ed-palette-trigger" :class="{ \'is-open\': paletteOpen }" @click.stop="togglePaletteMenu" aria-haspopup="true" :aria-expanded="paletteOpen" title="切换界面配色与动效">' +
+                '<span class="ed-palette-dot" :style="{ background: \'linear-gradient(135deg, \' + currentPalette.primary + \', \' + currentPalette.secondary + \')\' }" aria-hidden="true"></span>' +
+                '<span class="ed-palette-label-text">{{ currentPalette.name }}</span>' +
+                '<span class="ed-palette-caret" aria-hidden="true">▾</span>' +
+              '</button>' +
+              '<Transition name="ed-pop">' +
+                '<div v-if="paletteOpen" class="ed-palette-popover" role="menu" aria-label="主题配色方案">' +
+                  '<div class="ed-palette-head">' +
+                    '<span class="ed-palette-head-title">自主配色方案</span>' +
+                    '<span class="ed-palette-head-sub">THEME · 4 PRESETS</span>' +
+                  '</div>' +
+                  '<div class="ed-palette-grid">' +
+                    '<button v-for="p in palettes" :key="p.key" type="button" class="ed-palette-option" :class="{ \'is-active\': paletteKey === p.key }" @click="choosePalette(p.key)" role="menuitemradio" :aria-checked="paletteKey === p.key">' +
+                      '<span class="ed-palette-opt-left">' +
+                        '<span class="ed-palette-swatches" :style="{ background: p.swatches[0] }">' +
+                          '<span class="ed-palette-sw" :style="{ background: p.swatches[1] }"></span>' +
+                          '<span class="ed-palette-sw" :style="{ background: p.swatches[2] }"></span>' +
+                        '</span>' +
+                        '<span>' +
+                          '<div class="ed-palette-opt-name">{{ p.name }}</div>' +
+                          '<div class="ed-palette-opt-desc">{{ p.desc }}</div>' +
+                        '</span>' +
+                      '</span>' +
+                      '<span v-if="paletteKey === p.key" class="ed-palette-check">当前</span>' +
+                    '</button>' +
+                  '</div>' +
+                  '<div class="ed-palette-foot">' +
+                    '<span class="ed-palette-foot-label">界面动感特效</span>' +
+                    '<button type="button" class="ed-palette-motion-btn" @click="toggleMotion">{{ motionMode === "reduced" ? "当前：静止（点此开启）" : "当前：科技动感 ✓" }}</button>' +
+                  '</div>' +
+                '</div>' +
+              '</Transition>' +
+            '</div>' +
             '<button type="button" class="ed-tb-btn ed-topbar-hide-sm" @click="openCmd" title="快速检索目录 (Ctrl+K)">目录 ⌘K</button>' +
             '<button type="button" class="ed-tb-btn ed-topbar-hide-sm" @click="toggleSidebarMode" :title="starNavMode ? \'切换为传统列表侧栏\' : \'切换为星状导航全宽画布\'">{{ starNavMode ? "列表侧栏" : "星状全宽" }}</button>' +
             '<div v-if="user" class="ed-tb-user">' +
@@ -870,7 +1089,7 @@
   }
 
   // ---------- 6. Vue 3 交互式学术图版：二维线性变换 ----------
-  function mountVueMatrixPlate(Vue, pushToast) {
+  function mountVueMatrixPlate(Vue, paletteRef, pushToast) {
     var home = document.getElementById('view-home');
     if (!home || document.getElementById('vue-matrix-lab-root')) return;
 
@@ -949,11 +1168,16 @@
           return { isReal: false, text: fmt(tr / 2) + ' ± ' + fmt(Math.sqrt(-disc) / 2) + 'i', note: '共轭复特征值（含平面旋转）', dirs: [] };
         });
 
+        var pal = computed(function () {
+          return getPaletteObj(paletteRef.value);
+        });
+
         var detMeta = computed(function () {
           var d = detVal.value;
-          if (Math.abs(d) < 1e-2) return { note: '奇异不可逆 · 面积压缩为 0', cls: 'is-zero', fill: 'rgba(140, 45, 35, 0.14)', stroke: '#8C2D23' };
-          if (d < 0) return { note: '反向翻转 · 面积倍率 ' + fmt(Math.abs(d)), cls: 'is-flip', fill: 'rgba(140, 45, 35, 0.14)', stroke: '#8C2D23' };
-          return { note: '保向可逆 · 面积倍率 ' + fmt(d), cls: 'is-ok', fill: 'rgba(22, 50, 79, 0.13)', stroke: '#16324F' };
+          var p = pal.value;
+          if (Math.abs(d) < 1e-2) return { note: '奇异不可逆 · 面积压缩为 0', cls: 'is-zero', fill: 'rgba(' + p.rgbSignal + ', 0.16)', stroke: p.signal };
+          if (d < 0) return { note: '反向翻转 · 面积倍率 ' + fmt(Math.abs(d)), cls: 'is-flip', fill: 'rgba(' + p.rgbSignal + ', 0.16)', stroke: p.signal };
+          return { note: '保向可逆 · 面积倍率 ' + fmt(d), cls: 'is-ok', fill: 'rgba(' + p.rgbPrimary + ', 0.16)', stroke: p.primary };
         });
 
         var currentNote = computed(function () {
@@ -1037,7 +1261,7 @@
         onBeforeUnmount(function () { cancelAnimationFrame(rafHandle); cancelAnimationFrame(morphRaf); });
 
         return {
-          presets: MATRIX_PRESETS, activePreset: activePreset, target: target, morphT: morphT, isPlaying: isPlaying,
+          pal: pal, presets: MATRIX_PRESETS, activePreset: activePreset, target: target, morphT: morphT, isPlaying: isPlaying,
           detVal: detVal, traceVal: traceVal, rankVal: rankVal, eigenInfo: eigenInfo, detMeta: detMeta,
           currentNote: currentNote, gridLines: gridLines, origUnitSquare: origUnitSquare, unitSquarePoints: unitSquarePoints,
           eigenAxes: eigenAxes, basisVectors: basisVectors, applyPreset: applyPreset, onManualEdit: onManualEdit,
@@ -1053,20 +1277,20 @@
                 '<div class="ed-svg-caption-top">M(t) = (1 - t)I + tA · t = {{ fmt(morphT) }}</div>' +
                 '<svg class="ed-svg-canvas" viewBox="0 0 400 300" role="img" aria-label="二维线性变换学术图版">' +
                   '<defs>' +
-                    '<marker id="ed-arr-e1" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#16324F" /></marker>' +
-                    '<marker id="ed-arr-e2" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#8C2D23" /></marker>' +
+                    '<marker id="ed-arr-e1" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" :fill="pal.primary" /></marker>' +
+                    '<marker id="ed-arr-e2" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" :fill="pal.signal" /></marker>' +
                   '</defs>' +
-                  '<line x1="0" y1="150" x2="400" y2="150" stroke="rgba(125,120,110,0.32)" stroke-dasharray="3 3" stroke-width="1" />' +
-                  '<line x1="200" y1="0" x2="200" y2="300" stroke="rgba(125,120,110,0.32)" stroke-dasharray="3 3" stroke-width="1" />' +
-                  '<polygon :points="origUnitSquare" fill="none" stroke="rgba(125,120,110,0.42)" stroke-dasharray="3 3" stroke-width="1" />' +
-                  '<line v-for="(ax, idx) in eigenAxes" :key="\'eg\' + idx" :x1="ax.x1" :y1="ax.y1" :x2="ax.x2" :y2="ax.y2" stroke="rgba(140,45,35,0.46)" stroke-dasharray="5 4" stroke-width="1.2" />' +
-                  '<line v-for="(g, i) in gridLines" :key="i" :x1="g.x1" :y1="g.y1" :x2="g.x2" :y2="g.y2" :stroke="g.major ? \'rgba(22,50,79,0.48)\' : \'rgba(22,50,79,0.14)\'" :stroke-width="g.major ? 1.4 : 0.9" />' +
-                  '<polygon :points="unitSquarePoints" :fill="detMeta.fill" :stroke="detMeta.stroke" stroke-width="1.5" />' +
-                  '<line x1="200" y1="150" :x2="basisVectors.e1.x" :y2="basisVectors.e1.y" stroke="#16324F" stroke-width="2.4" stroke-linecap="round" marker-end="url(#ed-arr-e1)" />' +
-                  '<line x1="200" y1="150" :x2="basisVectors.e2.x" :y2="basisVectors.e2.y" stroke="#8C2D23" stroke-width="2.4" stroke-linecap="round" marker-end="url(#ed-arr-e2)" />' +
-                  '<circle cx="200" cy="150" r="3" fill="#141921" />' +
+                  '<line x1="0" y1="150" x2="400" y2="150" :stroke="\'rgba(\' + pal.rgbPrimary + \',0.24)\'" stroke-dasharray="3 3" stroke-width="1" />' +
+                  '<line x1="200" y1="0" x2="200" y2="300" :stroke="\'rgba(\' + pal.rgbPrimary + \',0.24)\'" stroke-dasharray="3 3" stroke-width="1" />' +
+                  '<polygon :points="origUnitSquare" fill="none" :stroke="\'rgba(\' + pal.rgbSecondary + \',0.42)\'" stroke-dasharray="3 3" stroke-width="1" />' +
+                  '<line v-for="(ax, idx) in eigenAxes" :key="\'eg\' + idx" :x1="ax.x1" :y1="ax.y1" :x2="ax.x2" :y2="ax.y2" :stroke="\'rgba(\' + pal.rgbSignal + \',0.58)\'" stroke-dasharray="5 4" stroke-width="1.25" />' +
+                  '<line v-for="(g, i) in gridLines" :key="i" :x1="g.x1" :y1="g.y1" :x2="g.x2" :y2="g.y2" :stroke="g.major ? (\'rgba(\' + pal.rgbPrimary + \',0.55)\') : (\'rgba(\' + pal.rgbPrimary + \',0.16)\')" :stroke-width="g.major ? 1.4 : 0.9" />' +
+                  '<polygon :points="unitSquarePoints" :fill="detMeta.fill" :stroke="detMeta.stroke" stroke-width="1.6" />' +
+                  '<line x1="200" y1="150" :x2="basisVectors.e1.x" :y2="basisVectors.e1.y" :stroke="pal.primary" stroke-width="2.5" stroke-linecap="round" marker-end="url(#ed-arr-e1)" />' +
+                  '<line x1="200" y1="150" :x2="basisVectors.e2.x" :y2="basisVectors.e2.y" :stroke="pal.signal" stroke-width="2.5" stroke-linecap="round" marker-end="url(#ed-arr-e2)" />' +
+                  '<circle cx="200" cy="150" r="3.2" :fill="pal.ink" />' +
                 '</svg>' +
-                '<div class="ed-svg-legend"><span class="ed-legend-item" style="color:#16324F;">Ae₁ = {{ basisVectors.e1.label }}</span><span class="ed-legend-item" style="color:#8C2D23;">Ae₂ = {{ basisVectors.e2.label }}</span></div>' +
+                '<div class="ed-svg-legend"><span class="ed-legend-item" :style="{ color: pal.primary }">Ae₁ = {{ basisVectors.e1.label }}</span><span class="ed-legend-item" :style="{ color: pal.signal }">Ae₂ = {{ basisVectors.e2.label }}</span></div>' +
               '</div>' +
               '<div class="ed-scrubber-bar"><button type="button" class="ed-play-btn" @click="togglePlay">{{ isPlaying ? "暂停插值" : "播放变换" }}</button><input class="ed-range" type="range" min="0" max="1" step="0.01" v-model.number="morphT" aria-label="变换插值进度" /><span class="ed-mono-val">t = {{ fmt(morphT) }}</span></div>' +
               '<div class="ed-figure-note">注：{{ currentNote }}</div>' +
@@ -1098,7 +1322,7 @@
   }
 
   // ---------- 7. 全局 Vue 3 覆盖层（全屏星状导航弹层 + Ctrl+K 目录检索 + 书签栏 + 墨条提示） ----------
-  function mountVueEditorialOverlay(Vue, StarComp, stateRefs, motionState, applyMotionClass, toggleSidebarMode) {
+  function mountVueEditorialOverlay(Vue, StarComp, stateRefs, motionState, applyMotionClass, toggleSidebarMode, setPalette) {
     if (document.getElementById('vue-global-overlay-root')) return null;
 
     var host = document.createElement('div');
@@ -1115,7 +1339,7 @@
     var routeRunning = ref(false);
     var toasts = ref([]);
     var toastSeq = 1;
-    var motionModeRef = ref(motionState.mode);
+    var motionModeRef = stateRefs.motionMode;
     var cmdOpen = ref(false);
     var starOverlayOpen = ref(false);
 
@@ -1178,9 +1402,19 @@
             run: function () { toggleSidebarMode(); }
           });
           list.push({
-            key: 'act:motion', code: '效01', title: '切换页面动效（当前：' + (motionModeRef.value === 'reduced' ? '静止' : '精雅') + '）',
-            desc: '在精雅纸面过渡与完全静止模式间切换', group: '设置',
+            key: 'act:motion', code: '效01', title: '切换页面动效（当前：' + (motionModeRef.value === 'reduced' ? '静止' : '科技动感') + '）',
+            desc: '在科技动态特效与完全静止模式间切换', group: '设置',
             run: function () { toggleMotionMode(); }
+          });
+          ED_PALETTES.forEach(function (pal, pIdx) {
+            list.push({
+              key: 'pal:' + pal.key,
+              code: '色0' + (pIdx + 1),
+              title: '切换配色：' + pal.name + (stateRefs.palette.value === pal.key ? '（当前）' : ''),
+              desc: pal.desc,
+              group: '配色',
+              run: function () { if (setPalette) setPalette(pal.key); }
+            });
           });
           return list;
         });
@@ -1216,7 +1450,7 @@
           motionState.mode = next;
           try { localStorage.setItem('zhiyan_motion_mode', next); } catch (e) {}
           applyMotionClass(next);
-          pushToast(next === 'reduced' ? '已切换为静止阅读模式' : '已开启精雅纸面动效', 'success');
+          pushToast(next === 'reduced' ? '已切换为静止阅读模式' : '已开启科技动感特效', 'success');
         }
 
         function onKeydown(e) {
@@ -1304,6 +1538,14 @@
     return {
       pushToast: pushToast,
       triggerRouteGlide: triggerRouteGlide,
+      toggleMotionMode: function () {
+        var next = motionModeRef.value === 'reduced' ? 'editorial' : 'reduced';
+        motionModeRef.value = next;
+        motionState.mode = next;
+        try { localStorage.setItem('zhiyan_motion_mode', next); } catch (e) {}
+        applyMotionClass(next);
+        pushToast(next === 'reduced' ? '已切换为静止阅读模式' : '已开启科技动感特效', 'success');
+      },
       openCmd: function () { starOverlayOpen.value = false; cmdOpen.value = true; },
       openStarOverlay: function () { cmdOpen.value = false; starOverlayOpen.value = true; }
     };
@@ -1457,12 +1699,28 @@
     var prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var saved = '';
     var savedNav = '';
+    var savedPalette = '';
     try {
       saved = localStorage.getItem('zhiyan_motion_mode') || '';
       savedNav = localStorage.getItem('zhiyan_nav_mode') || '';
+      savedPalette = localStorage.getItem('zhiyan_ed_palette_v1') || '';
     } catch (e) {}
     var initialMode = saved === 'reduced' ? 'reduced' : (prefersReduced ? 'reduced' : 'editorial');
     var motionState = { mode: initialMode };
+    var initialPal = getPaletteObj(savedPalette || 'tech-obsidian');
+    var paletteRef = Vue.ref(initialPal.key);
+    var motionModeRef = Vue.ref(initialMode);
+
+    function applyPaletteToDom(key) {
+      var p = getPaletteObj(key);
+      document.documentElement.setAttribute('data-ed-palette', p.key);
+      document.documentElement.setAttribute('data-theme', p.isDark ? 'dark' : 'light');
+      document.body.classList.toggle('dark-theme', !!p.isDark);
+      return p;
+    }
+    applyPaletteToDom(paletteRef.value);
+    // 防止旧版 App.init / App.setTheme 在启动期把 data-theme 重置回浅色
+    setTimeout(function () { applyPaletteToDom(paletteRef.value); }, 140);
 
     function applyMotionClass(mode) {
       document.body.classList.toggle('ed-motion-on', mode !== 'reduced');
@@ -1480,12 +1738,21 @@
     var stateRefs = {
       currentView: Vue.ref((window.App && App.currentView) || 'home'),
       user: Vue.ref(readCachedUser()),
-      starNavMode: starNavMode
+      starNavMode: starNavMode,
+      palette: paletteRef,
+      motionMode: motionModeRef
     };
 
     var overlay = null;
     function pushToast(text, type) {
       if (overlay && overlay.pushToast) overlay.pushToast(text, type);
+    }
+
+    function setPalette(key) {
+      var p = applyPaletteToDom(key);
+      paletteRef.value = p.key;
+      try { localStorage.setItem('zhiyan_ed_palette_v1', p.key); } catch (e) {}
+      pushToast('已切换主题配色：' + p.name + '（' + p.desc + '）', 'success');
     }
 
     function toggleSidebarMode() {
@@ -1495,19 +1762,21 @@
       pushToast(starNavMode.value ? '已切换为动态星状导航全宽画布' : '已恢复传统左侧列表目录栏', 'info');
     }
 
-    var StarComp = createStarConstellationComponent(Vue, motionState, pushToast);
-    overlay = mountVueEditorialOverlay(Vue, StarComp, stateRefs, motionState, applyMotionClass, toggleSidebarMode);
+    var StarComp = createStarConstellationComponent(Vue, motionState, paletteRef, pushToast);
+    overlay = mountVueEditorialOverlay(Vue, StarComp, stateRefs, motionState, applyMotionClass, toggleSidebarMode, setPalette);
 
     mountEditorialTopbar(Vue, stateRefs, {
       openStarOverlay: function () { if (overlay) overlay.openStarOverlay(); },
       openCmd: function () { if (overlay) overlay.openCmd(); },
-      toggleSidebarMode: toggleSidebarMode
+      toggleSidebarMode: toggleSidebarMode,
+      setPalette: setPalette,
+      toggleMotion: function () { if (overlay && overlay.toggleMotionMode) overlay.toggleMotionMode(); }
     });
 
     mountHomeStarHub(Vue, StarComp);
-    mountVueMatrixPlate(Vue, pushToast);
+    mountVueMatrixPlate(Vue, paletteRef, pushToast);
     mountHomeStructureOptimizer(Vue, pushToast);
-    initEditorialDraftingCanvas(motionState);
+    initEditorialDraftingCanvas(motionState, paletteRef);
     var inter = initEditorialInteractions();
     hookViewTransitions(motionState, function (v) {
       if (overlay) overlay.triggerRouteGlide(v);
@@ -1524,10 +1793,13 @@
     }, 1500);
 
     window.ZhiyanMotion = {
-      version: '3.2.0-orbit-star-nav-vue3',
+      version: '4.0.0-tech-palette-star-vue3',
       vueVersion: window.Vue.version || '3',
       toast: pushToast,
       openStarNav: function () { if (overlay) overlay.openStarOverlay(); },
+      setPalette: setPalette,
+      getPalette: function () { return paletteRef.value; },
+      palettes: ED_PALETTES.map(function (p) { return p.key; }),
       getMode: function () { return motionState.mode; }
     };
   }
