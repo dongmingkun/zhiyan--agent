@@ -971,9 +971,17 @@
       template:
         '<div class="ed-topbar">' +
           '<div class="ed-topbar-left">' +
-            '<button type="button" class="ed-topbar-brand" @click="goHome" title="返回首页">' +
-              '<span class="ed-topbar-emblem" aria-hidden="true">✦</span>' +
-              '<span class="ed-topbar-name">秩研 Agent</span>' +
+            '<button type="button" class="ed-topbar-brand" @click="goHome" title="返回首页 · 秩研 Agent">' +
+              '<span class="ed-topbar-emblem" aria-hidden="true">' +
+                '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">' +
+                  '<path d="M12 2.5L14.5 9.5L21.5 12L14.5 14.5L12 21.5L9.5 14.5L2.5 12L9.5 9.5Z" fill="currentColor" fill-opacity="0.22" />' +
+                  '<circle cx="12" cy="12" r="2.2" fill="currentColor" />' +
+                '</svg>' +
+              '</span>' +
+              '<span class="ed-topbar-wordmark">' +
+                '<span class="ed-topbar-name">秩研</span>' +
+                '<span class="ed-topbar-agent">AGENT</span>' +
+              '</span>' +
             '</button>' +
             '<span class="ed-topbar-sep ed-topbar-hide-sm"></span>' +
             '<span class="ed-topbar-crumb ed-topbar-hide-sm">{{ currentTitle }}</span>' +

@@ -463,42 +463,115 @@ body {
   max-width: none;
   margin: 0;
   display: grid;
-  grid-template-columns: minmax(280px, 1fr) auto;
+  grid-template-columns: minmax(320px, 1fr) auto;
   align-items: center;
-  gap: 10px 24px;
+  gap: 6px 26px;
   text-align: left !important;
 }
 
-.home-hero.home-hero-v2 .home-hero-badge,
 .home-hero.home-hero-v2 .home-hero-tagline {
   display: none !important;
 }
 
+/* 醒目的软件名片眉标：秩研 Agent —— 线性代数助学智能体 */
+.home-hero.home-hero-v2 .home-hero-badge {
+  grid-column: 1;
+  grid-row: 1;
+  display: inline-flex !important;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: fit-content;
+  margin: 0 0 2px 0 !important;
+  padding: 4px 12px 4px 10px !important;
+  border-radius: 999px !important;
+  border: 1px solid var(--ed-rule-strong) !important;
+  background: var(--ed-navy-tint) !important;
+  box-shadow: 0 0 18px var(--ed-glow) !important;
+}
+
+.home-hero.home-hero-v2 .home-hero-badge::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ed-brass);
+  box-shadow: 0 0 8px var(--ed-brass);
+  flex-shrink: 0;
+  animation: edDotPulse 2.4s ease-in-out infinite;
+}
+
+.home-hero.home-hero-v2 .hhb-name {
+  font-family: var(--ed-serif) !important;
+  font-size: 15.5px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.06em !important;
+  background: linear-gradient(90deg, var(--ed-ink) 0%, var(--ed-navy) 55%, var(--ed-brass) 100%);
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+}
+
+.home-hero.home-hero-v2 .hhb-divider {
+  font-size: 11px !important;
+  color: var(--ed-rule-strong) !important;
+  opacity: 0.8;
+}
+
+.home-hero.home-hero-v2 .hhb-sub {
+  font-family: var(--ed-mono) !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.05em !important;
+  color: var(--ed-navy) !important;
+}
+
+/* 醒目大气主标题：线性代数 · 先理解，再验证 */
 .home-hero.home-hero-v2 .home-hero-title {
   grid-column: 1;
+  grid-row: 2;
   font-family: var(--ed-serif) !important;
-  font-size: clamp(20px, 2.3vw, 26px) !important;
-  font-weight: 700 !important;
-  line-height: 1.25 !important;
-  letter-spacing: -0.01em !important;
+  font-size: clamp(26px, 2.85vw, 35px) !important;
+  font-weight: 800 !important;
+  line-height: 1.22 !important;
+  letter-spacing: 0.01em !important;
   color: var(--ed-ink) !important;
+  text-shadow: 0 2px 24px var(--ed-glow);
   margin: 0 !important;
   text-align: left !important;
 }
 
 .home-hero.home-hero-v2 .home-hero-accent {
-  display: inline !important;
-  margin-left: 10px;
-  font-weight: 600 !important;
-  color: var(--ed-navy) !important;
-  background: none !important;
-  -webkit-text-fill-color: currentColor !important;
-  border-bottom: 2px solid var(--ed-burgundy);
-  padding-bottom: 1px;
+  position: relative;
+  display: inline-block !important;
+  margin-left: 12px;
+  font-weight: 800 !important;
+  letter-spacing: 0.03em;
+  background: linear-gradient(92deg, var(--ed-navy) 0%, var(--ed-brass) 48%, var(--ed-burgundy) 100%) !important;
+  background-size: 200% auto !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+  border-bottom: none !important;
+  padding-bottom: 4px;
+  animation: edTextShimmer 6s ease-in-out infinite;
+}
+
+.home-hero.home-hero-v2 .home-hero-accent::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--ed-navy) 0%, var(--ed-brass) 55%, var(--ed-burgundy) 100%);
+  box-shadow: 0 0 12px var(--ed-glow-strong);
 }
 
 .home-hero.home-hero-v2 .home-hero-sub {
   grid-column: 1;
+  grid-row: 3;
   font-size: 13px !important;
   line-height: 1.5 !important;
   color: var(--ed-ink-2) !important;
@@ -513,7 +586,7 @@ body {
 
 .home-hero.home-hero-v2 .home-hero-formulas {
   grid-column: 2;
-  grid-row: 1 / span 2;
+  grid-row: 1 / span 3;
   display: flex !important;
   justify-content: flex-end !important;
   align-items: center;
@@ -551,8 +624,8 @@ body {
 
 .ed-star-fullscreen-shell {
   width: 100%;
-  height: calc(100vh - 164px);
-  min-height: 540px;
+  height: calc(100vh - 208px);
+  min-height: 510px;
   display: flex;
   flex-direction: column;
   background: var(--ed-sheet);
@@ -2080,10 +2153,10 @@ body.ed-star-nav-mode #view-resources > * {
   }
 }
 
-/* 顶部极简学术导航栏（取代笨重左侧竖栏与浮空角标） */
+/* 顶部极简科技品牌导航栏 */
 .ed-topbar {
   flex-shrink: 0;
-  height: 54px;
+  height: 58px;
   padding: 0 clamp(14px, 2.5vw, 32px);
   background: var(--ed-sheet);
   border-bottom: 1px solid var(--ed-rule);
@@ -2105,32 +2178,66 @@ body.ed-star-nav-mode #view-resources > * {
 .ed-topbar-brand {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
   background: transparent;
   border: none;
   padding: 4px 6px 4px 0;
   cursor: pointer;
   color: var(--ed-ink);
+  transition: transform 0.18s var(--ed-ease);
+}
+
+.ed-topbar-brand:hover {
+  transform: translateY(-1px);
 }
 
 .ed-topbar-emblem {
-  width: 26px;
-  height: 26px;
-  border-radius: 4px;
-  border: 1px solid var(--ed-navy);
+  width: 32px;
+  height: 32px;
+  border-radius: 7px;
+  border: 1.5px solid var(--ed-navy);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   color: var(--ed-navy);
-  background: var(--ed-paper);
+  background: linear-gradient(135deg, var(--ed-navy-tint), var(--ed-brass-tint));
+  box-shadow:
+    inset 0 0 0 1px var(--ed-inset-highlight),
+    0 0 14px var(--ed-glow);
+  flex-shrink: 0;
+}
+
+.ed-topbar-wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
 }
 
 .ed-topbar-name {
   font-family: var(--ed-serif);
-  font-size: 16px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--ed-ink);
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  background: linear-gradient(95deg, var(--ed-ink) 10%, var(--ed-navy) 75%, var(--ed-brass) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 10px var(--ed-glow));
+}
+
+.ed-topbar-agent {
+  font-family: var(--ed-mono);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  padding: 3px 7px;
+  border-radius: 4px;
+  border: 1px solid var(--ed-navy);
+  background: var(--ed-navy-tint);
+  color: var(--ed-navy);
+  box-shadow: 0 0 10px var(--ed-glow);
+  line-height: 1;
 }
 
 .ed-topbar-sep {
@@ -2503,16 +2610,29 @@ body.ed-motion-reduced .ed-star-ray-active {
     margin-bottom: 12px !important;
   }
 
+  .home-hero.home-hero-v2 .home-hero-badge {
+    padding: 3px 9px 3px 8px !important;
+    gap: 5px !important;
+  }
+
+  .home-hero.home-hero-v2 .hhb-name {
+    font-size: 13.5px !important;
+  }
+
+  .home-hero.home-hero-v2 .hhb-sub {
+    font-size: 10.5px !important;
+  }
+
   .home-hero.home-hero-v2 .home-hero-title {
-    font-size: 20px !important;
+    font-size: 21px !important;
     line-height: 1.3 !important;
   }
 
   .home-hero.home-hero-v2 .home-hero-accent {
-    display: inline !important;
+    display: inline-block !important;
     margin-left: 8px !important;
     margin-top: 0 !important;
-    font-size: 17px !important;
+    font-size: 19px !important;
   }
 
   .home-hero.home-hero-v2 .home-hero-sub {
@@ -3127,9 +3247,30 @@ body.ed-motion-reduced .ed-star-edge.is-highlight {
     white-space: nowrap !important;
   }
 
+  .ed-topbar-emblem {
+    width: 25px !important;
+    height: 25px !important;
+    border-radius: 6px !important;
+  }
+
+  .ed-topbar-emblem svg {
+    width: 14px !important;
+    height: 14px !important;
+  }
+
+  .ed-topbar-wordmark {
+    gap: 4px !important;
+  }
+
   .ed-topbar-name {
-    font-size: 13px !important;
-    letter-spacing: 0.01em !important;
+    font-size: 15px !important;
+    letter-spacing: 0.04em !important;
+  }
+
+  .ed-topbar-agent {
+    font-size: 9px !important;
+    padding: 2px 5px !important;
+    letter-spacing: 0.08em !important;
   }
 
   .ed-star-trigger {
@@ -3163,4 +3304,37 @@ body.ed-motion-reduced .ed-star-edge.is-highlight {
     right: 10px !important;
     width: min(296px, calc(100vw - 20px)) !important;
   }
+}
+
+/* 品牌名片与头标题流光关键帧 + 浅色典藏高对比精修 */
+@keyframes edTextShimmer {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+@keyframes edDotPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.82); }
+}
+
+html[data-ed-palette="academic-paper"] .ed-topbar-name,
+html[data-ed-palette="academic-paper"] .home-hero.home-hero-v2 .hhb-name {
+  background: linear-gradient(95deg, #0E2238 0%, #16324F 58%, #8A6B2F 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+  filter: none;
+}
+
+html[data-ed-palette="academic-paper"] .home-hero.home-hero-v2 .home-hero-accent {
+  background: linear-gradient(92deg, #16324F 0%, #235347 50%, #8C2D23 100%) !important;
+  background-size: 200% auto !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+}
+
+body.ed-motion-reduced .home-hero.home-hero-v2 .home-hero-accent,
+body.ed-motion-reduced .home-hero.home-hero-v2 .home-hero-badge::before {
+  animation: none !important;
 }
