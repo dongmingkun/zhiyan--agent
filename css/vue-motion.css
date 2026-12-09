@@ -1,0 +1,919 @@
+/* ============================================================================
+ * 秩研 Agent · Vue 3 动态交互与动效样式系统 (css/vue-motion.css)
+ * 包含：
+ * 1. 动态流光背景与向量场画布
+ * 2. 视图切换弹性过渡与顶部切换流光条
+ * 3. 卡片滚动交错入场、3D 悬浮微交互与按钮涟漪
+ * 4. Vue 3 首页交互式线性变换实验室 (#vue-matrix-lab)
+ * 5. Vue 3 全局悬浮控制坞、Ctrl+K 快捷命令面板与动态通知栈
+ * ============================================================================ */
+
+:root {
+  --vm-ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --vm-ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --vm-glass-bg: rgba(255, 255, 255, 0.82);
+  --vm-glass-border: rgba(99, 102, 241, 0.16);
+  --vm-glass-shadow: 0 12px 36px rgba(15, 23, 42, 0.08), 0 2px 8px rgba(79, 70, 229, 0.06);
+  --vm-card-spot: rgba(99, 102, 241, 0.12);
+}
+
+[data-theme="dark"],
+body.dark-theme {
+  --vm-glass-bg: rgba(15, 23, 42, 0.84);
+  --vm-glass-border: rgba(129, 140, 248, 0.24);
+  --vm-glass-shadow: 0 16px 40px rgba(0, 0, 0, 0.42);
+  --vm-card-spot: rgba(129, 140, 248, 0.18);
+}
+
+/* ---------- 1. 顶部路由切换流光条 ---------- */
+.vm-route-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 3px;
+  width: 100%;
+  z-index: 11500;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--primary, #4f46e5), #8b5cf6, #06b6d4, transparent);
+  transform-origin: left center;
+  transform: scaleX(0);
+  opacity: 0;
+}
+
+.vm-route-bar.is-running {
+  animation: vmRouteGlide 0.62s var(--vm-ease-spring) forwards;
+}
+
+@keyframes vmRouteGlide {
+  0% { transform: scaleX(0.05) translateX(-10%); opacity: 0.95; }
+  65% { transform: scaleX(0.88) translateX(8%); opacity: 1; }
+  100% { transform: scaleX(1) translateX(100%); opacity: 0; }
+}
+
+/* ---------- 2. 首页动态流光网格与向量场背景 ---------- */
+.home-hero.home-hero-v2 {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.vm-aurora-layer {
+  position: absolute;
+  inset: -20% -10%;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.vm-aurora-orb {
+  position: absolute;
+  border-radius: 999px;
+  filter: blur(56px);
+  opacity: 0.34;
+  will-change: transform;
+}
+
+.vm-aurora-orb.orb-1 {
+  width: 340px;
+  height: 340px;
+  top: -80px;
+  left: -40px;
+  background: radial-gradient(circle, rgba(99, 102, 241, 0.65), transparent 70%);
+  animation: vmOrbFloat1 14s ease-in-out infinite alternate;
+}
+
+.vm-aurora-orb.orb-2 {
+  width: 380px;
+  height: 380px;
+  top: -40px;
+  right: -60px;
+  background: radial-gradient(circle, rgba(14, 165, 233, 0.50), transparent 70%);
+  animation: vmOrbFloat2 17s ease-in-out infinite alternate;
+}
+
+.vm-aurora-orb.orb-3 {
+  width: 300px;
+  height: 300px;
+  bottom: -100px;
+  left: 38%;
+  background: radial-gradient(circle, rgba(168, 85, 247, 0.45), transparent 70%);
+  animation: vmOrbFloat3 19s ease-in-out infinite alternate;
+}
+
+@keyframes vmOrbFloat1 {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(55px, 32px, 0) scale(1.14); }
+}
+
+@keyframes vmOrbFloat2 {
+  0% { transform: translate3d(0, 0, 0) scale(1.06); }
+  100% { transform: translate3d(-60px, 40px, 0) scale(0.95); }
+}
+
+@keyframes vmOrbFloat3 {
+  0% { transform: translate3d(0, 0, 0) scale(0.96); }
+  100% { transform: translate3d(38px, -36px, 0) scale(1.12); }
+}
+
+.vm-vector-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.72;
+}
+
+.home-hero.home-hero-v2 .home-hero-content {
+  position: relative;
+  z-index: 2;
+}
+
+/* 首页标题渐变流光与徽章微光 */
+.home-hero-accent {
+  background: linear-gradient(120deg, var(--primary, #4f46e5), #7c3aed, #0284c7, var(--primary, #4f46e5));
+  background-size: 240% 240%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: vmGradientFlow 7s ease infinite;
+}
+
+@keyframes vmGradientFlow {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.home-hero-badge {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.28s var(--vm-ease-spring), box-shadow 0.28s ease;
+}
+
+.home-hero-badge::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 65%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  transform: skewX(-22deg);
+  animation: vmBadgeSheen 5.5s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes vmBadgeSheen {
+  0%, 72% { left: -120%; }
+  100% { left: 160%; }
+}
+
+/* 公式胶囊悬浮微动效 */
+#home-formula-strip .hf-formula {
+  transition: transform 0.28s var(--vm-ease-bounce), box-shadow 0.28s ease, border-color 0.25s ease;
+  cursor: pointer;
+}
+
+#home-formula-strip .hf-formula:hover {
+  transform: translateY(-4px) scale(1.04);
+  box-shadow: 0 10px 22px rgba(79, 70, 229, 0.16);
+  border-color: var(--primary, #4f46e5);
+}
+
+/* ---------- 3. 视图切换弹性过渡与滚动交错入场 ---------- */
+.view-panel.active.vm-view-enter {
+  animation: vmViewEnter 0.42s var(--vm-ease-spring) both;
+}
+
+@keyframes vmViewEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.992);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+/* 滚动交错入场（仅在非 reduced 模式下启用） */
+body.vm-motion-on .vm-reveal {
+  opacity: 0;
+  transform: translate3d(0, 18px, 0) scale(0.985);
+  transition:
+    opacity 0.55s var(--vm-ease-spring),
+    transform 0.55s var(--vm-ease-spring);
+  transition-delay: var(--vm-delay, 0ms);
+}
+
+body.vm-motion-on .vm-reveal.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+/* 3D 悬浮卡片与光标高光 */
+.vm-tilt-card {
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 0.26s var(--vm-ease-spring), box-shadow 0.26s ease, border-color 0.25s ease;
+  will-change: transform;
+}
+
+.vm-tilt-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(320px circle at var(--mx, 50%) var(--my, 50%), var(--vm-card-spot), transparent 65%);
+  opacity: 0;
+  transition: opacity 0.28s ease;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.vm-tilt-card:hover::before {
+  opacity: 1;
+}
+
+/* 按钮点击涟漪 */
+.vm-ripple-host {
+  position: relative;
+  overflow: hidden;
+}
+
+.vm-ripple-wave {
+  position: absolute;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.42);
+  transform: scale(0);
+  animation: vmRippleExpand 0.58s var(--vm-ease-spring) forwards;
+  pointer-events: none;
+}
+
+@keyframes vmRippleExpand {
+  to {
+    transform: scale(3.2);
+    opacity: 0;
+  }
+}
+
+/* 侧边栏激活项柔顺滑入微效 */
+.sidebar .nav-item {
+  transition: transform 0.2s var(--vm-ease-spring), background-color 0.2s ease, color 0.2s ease;
+}
+
+.sidebar .nav-item:hover {
+  transform: translateX(4px);
+}
+
+/* ---------- 4. Vue 3 首页交互式线性变换实验室 ---------- */
+.vm-lab-section {
+  margin: 22px auto 26px;
+}
+
+.vm-lab-head-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.vm-vue-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--primary, #4f46e5);
+  background: var(--primary-light, #eef2ff);
+  border: 1px solid rgba(79, 70, 229, 0.22);
+}
+
+.vm-vue-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.65);
+  animation: vmPulseDot 2.2s infinite;
+}
+
+@keyframes vmPulseDot {
+  0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.65); }
+  70% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+}
+
+.vm-lab-card {
+  display: grid;
+  grid-template-columns: minmax(290px, 1.08fr) minmax(300px, 1fr);
+  gap: 22px;
+  padding: 22px;
+  border-radius: 18px;
+  background: var(--vm-glass-bg);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--vm-glass-border);
+  box-shadow: var(--vm-glass-shadow);
+}
+
+.vm-lab-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.vm-lab-svg-wrap {
+  position: relative;
+  border-radius: 14px;
+  background: linear-gradient(145deg, rgba(248, 250, 252, 0.96), rgba(238, 242, 255, 0.72));
+  border: 1px solid var(--border, #e2e8f0);
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+}
+
+[data-theme="dark"] .vm-lab-svg-wrap,
+body.dark-theme .vm-lab-svg-wrap {
+  background: linear-gradient(145deg, rgba(15, 23, 42, 0.95), rgba(30, 27, 75, 0.65));
+}
+
+.vm-lab-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.vm-lab-overlay-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.88);
+  color: var(--text, #0f172a);
+  border: 1px solid rgba(99, 102, 241, 0.18);
+  backdrop-filter: blur(8px);
+}
+
+[data-theme="dark"] .vm-lab-overlay-badge,
+body.dark-theme .vm-lab-overlay-badge {
+  background: rgba(15, 23, 42, 0.82);
+  color: #f8fafc;
+}
+
+.vm-lab-legend {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  right: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.vm-legend-chip {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.86);
+  color: var(--text-secondary, #475569);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+}
+
+[data-theme="dark"] .vm-legend-chip,
+body.dark-theme .vm-legend-chip {
+  background: rgba(15, 23, 42, 0.82);
+  color: #cbd5e1;
+}
+
+.vm-lab-scrubber {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--surface, #ffffff);
+  border: 1px solid var(--border, #e2e8f0);
+}
+
+.vm-play-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 9px;
+  border: none;
+  background: var(--primary-gradient, linear-gradient(135deg, #4f46e5, #4338ca));
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.2s var(--vm-ease-spring), filter 0.2s ease;
+}
+
+.vm-play-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+}
+
+.vm-scrubber-range {
+  flex: 1;
+  accent-color: var(--primary, #4f46e5);
+  cursor: pointer;
+}
+
+.vm-scrubber-val {
+  font-size: 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--text-secondary, #475569);
+  min-width: 54px;
+  text-align: right;
+}
+
+.vm-lab-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.vm-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.vm-preset-btn {
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border, #e2e8f0);
+  background: var(--surface, #ffffff);
+  color: var(--text-secondary, #475569);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.22s var(--vm-ease-spring);
+}
+
+.vm-preset-btn:hover {
+  border-color: var(--primary, #4f46e5);
+  color: var(--primary, #4f46e5);
+  transform: translateY(-2px);
+}
+
+.vm-preset-btn.active {
+  background: var(--primary, #4f46e5);
+  color: #fff;
+  border-color: var(--primary, #4f46e5);
+  box-shadow: 0 6px 16px rgba(79, 70, 229, 0.28);
+}
+
+.vm-matrix-box {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--surface, #ffffff);
+  border: 1px solid var(--border, #e2e8f0);
+  position: relative;
+}
+
+.vm-matrix-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.vm-cell-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: var(--text-secondary, #475569);
+}
+
+.vm-cell-num {
+  font-weight: 700;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--primary, #4f46e5);
+}
+
+.vm-cell-slider {
+  width: 100%;
+  accent-color: var(--primary, #4f46e5);
+  cursor: pointer;
+}
+
+.vm-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.vm-metric-tile {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface, #ffffff);
+  border: 1px solid var(--border, #e2e8f0);
+  transition: transform 0.22s var(--vm-ease-spring), border-color 0.22s ease;
+}
+
+.vm-metric-tile:hover {
+  transform: translateY(-2px);
+  border-color: rgba(79, 70, 229, 0.35);
+}
+
+.vm-metric-label {
+  font-size: 11px;
+  color: var(--text-tertiary, #94a3b8);
+  margin-bottom: 3px;
+}
+
+.vm-metric-val {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text, #0f172a);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.vm-metric-sub {
+  font-size: 11px;
+  margin-top: 2px;
+  color: var(--text-secondary, #475569);
+}
+
+.vm-metric-val.is-ok { color: #059669; }
+.vm-metric-val.is-warn { color: #d97706; }
+.vm-metric-val.is-danger { color: #dc2626; }
+
+.vm-lab-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.vm-lab-action-btn {
+  flex: 1 1 130px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid var(--border, #e2e8f0);
+  background: var(--surface, #ffffff);
+  color: var(--text, #0f172a);
+  transition: all 0.22s var(--vm-ease-spring);
+}
+
+.vm-lab-action-btn.primary {
+  background: var(--primary-gradient, linear-gradient(135deg, #4f46e5, #4338ca));
+  border-color: transparent;
+  color: #ffffff;
+  box-shadow: 0 6px 18px rgba(79, 70, 229, 0.26);
+}
+
+.vm-lab-action-btn:hover {
+  transform: translateY(-2px);
+  border-color: var(--primary, #4f46e5);
+}
+
+/* ---------- 5. Vue 3 全局悬浮控制坞 ---------- */
+.vm-floating-dock {
+  position: fixed;
+  right: 20px;
+  bottom: 22px;
+  z-index: 9500;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 999px;
+  background: var(--vm-glass-bg);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--vm-glass-border);
+  box-shadow: var(--vm-glass-shadow);
+  transition: transform 0.28s var(--vm-ease-spring), box-shadow 0.28s ease;
+}
+
+.vm-floating-dock:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 38px rgba(79, 70, 229, 0.16);
+}
+
+.vm-dock-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: var(--text, #0f172a);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s var(--vm-ease-spring);
+}
+
+.vm-dock-btn:hover {
+  background: var(--primary-light, #eef2ff);
+  color: var(--primary, #4f46e5);
+}
+
+.vm-dock-btn.primary {
+  background: var(--primary-gradient, linear-gradient(135deg, #4f46e5, #4338ca));
+  color: #fff;
+}
+
+.vm-dock-btn.primary:hover {
+  filter: brightness(1.08);
+  color: #fff;
+}
+
+.vm-kbd {
+  display: inline-block;
+  padding: 1px 5px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  background: rgba(255, 255, 255, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+.vm-dock-sep {
+  width: 1px;
+  height: 16px;
+  background: var(--border, #e2e8f0);
+}
+
+/* ---------- 6. Vue 3 Ctrl+K 快捷命令面板 ---------- */
+.vm-cmd-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 12000;
+  background: rgba(15, 23, 42, 0.48);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 11vh 16px 24px;
+}
+
+.vm-cmd-dialog {
+  width: 100%;
+  max-width: 580px;
+  border-radius: 18px;
+  background: var(--surface, #ffffff);
+  border: 1px solid var(--vm-glass-border);
+  box-shadow: 0 28px 70px rgba(15, 23, 42, 0.28);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.vm-cmd-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border, #e2e8f0);
+}
+
+.vm-cmd-input {
+  flex: 1;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 15px;
+  color: var(--text, #0f172a);
+}
+
+.vm-cmd-esc {
+  font-size: 11px;
+  padding: 3px 7px;
+  border-radius: 6px;
+  border: 1px solid var(--border, #e2e8f0);
+  color: var(--text-tertiary, #94a3b8);
+  cursor: pointer;
+}
+
+.vm-cmd-list {
+  max-height: 360px;
+  overflow-y: auto;
+  padding: 8px;
+}
+
+.vm-cmd-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 11px;
+  cursor: pointer;
+  transition: background-color 0.16s ease, transform 0.16s var(--vm-ease-spring);
+}
+
+.vm-cmd-item:hover,
+.vm-cmd-item.is-active {
+  background: var(--primary-light, #eef2ff);
+  transform: translateX(3px);
+}
+
+.vm-cmd-item-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.vm-cmd-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(79, 70, 229, 0.10);
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+.vm-cmd-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text, #0f172a);
+}
+
+.vm-cmd-desc {
+  font-size: 12px;
+  color: var(--text-secondary, #475569);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vm-cmd-tag {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--border-light, #f1f5f9);
+  color: var(--text-secondary, #475569);
+  flex-shrink: 0;
+}
+
+.vm-cmd-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 9px 16px;
+  font-size: 11px;
+  color: var(--text-tertiary, #94a3b8);
+  border-top: 1px solid var(--border-light, #f1f5f9);
+  background: var(--bg, #f8fafc);
+}
+
+.vm-cmd-empty {
+  padding: 28px 16px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-tertiary, #94a3b8);
+}
+
+/* Vue <Transition name="vm-modal"> */
+.vm-modal-enter-active,
+.vm-modal-leave-active {
+  transition: opacity 0.22s ease;
+}
+
+.vm-modal-enter-active .vm-cmd-dialog,
+.vm-modal-leave-active .vm-cmd-dialog {
+  transition: transform 0.28s var(--vm-ease-spring), opacity 0.22s ease;
+}
+
+.vm-modal-enter-from,
+.vm-modal-leave-to {
+  opacity: 0;
+}
+
+.vm-modal-enter-from .vm-cmd-dialog,
+.vm-modal-leave-to .vm-cmd-dialog {
+  opacity: 0;
+  transform: translateY(-14px) scale(0.96);
+}
+
+/* ---------- 7. Vue 3 动态通知栈 (<TransitionGroup>) ---------- */
+.vm-toast-stack {
+  position: fixed;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 12500;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+  width: min(420px, calc(100vw - 32px));
+}
+
+.vm-toast-item {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text, #0f172a);
+  background: var(--vm-glass-bg);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--vm-glass-border);
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.14);
+}
+
+.vm-toast-item.type-success { border-color: rgba(16, 185, 129, 0.4); }
+.vm-toast-item.type-info { border-color: rgba(79, 70, 229, 0.35); }
+.vm-toast-item.type-warn { border-color: rgba(245, 158, 11, 0.45); }
+
+.vm-toast-enter-active,
+.vm-toast-leave-active,
+.vm-toast-move {
+  transition: all 0.32s var(--vm-ease-spring);
+}
+
+.vm-toast-enter-from {
+  opacity: 0;
+  transform: translateY(-14px) scale(0.92);
+}
+
+.vm-toast-leave-to {
+  opacity: 0;
+  transform: translateY(-10px) scale(0.94);
+}
+
+/* ---------- 8. 精简动效模式 & 无障碍 prefers-reduced-motion ---------- */
+body.vm-motion-reduced .vm-aurora-orb,
+body.vm-motion-reduced .home-hero-accent,
+body.vm-motion-reduced .home-hero-badge::after,
+body.vm-motion-reduced .vm-vue-dot,
+body.vm-motion-reduced .view-panel.active.vm-view-enter {
+  animation: none !important;
+}
+
+body.vm-motion-reduced .vm-vector-canvas {
+  display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vm-aurora-orb,
+  .home-hero-accent,
+  .home-hero-badge::after,
+  .vm-vue-dot,
+  .view-panel.active.vm-view-enter {
+    animation: none !important;
+  }
+  .vm-vector-canvas {
+    display: none !important;
+  }
+}
+
+/* ---------- 9. 移动端响应式适配 ---------- */
+@media (max-width: 900px) {
+  .vm-lab-card {
+    grid-template-columns: 1fr;
+    padding: 16px;
+    gap: 16px;
+  }
+}
+
+@media (max-width: 768px) {
+  .vm-floating-dock {
+    right: 12px;
+    bottom: 78px;
+    padding: 5px 6px;
+    gap: 4px;
+  }
+  .vm-dock-hide-sm {
+    display: none;
+  }
+  .vm-cmd-backdrop {
+    padding-top: 6vh;
+  }
+}
