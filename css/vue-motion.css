@@ -3907,3 +3907,18 @@ html[data-theme="dark"] .hac-modal-body {
 html[data-theme="dark"] .personal-modal-head p {
   color: var(--ed-ink-2) !important;
 }
+
+/* 补漏：工作流顶部标语与原生下拉选项在深色模式的高对比度 */
+html[data-theme="dark"] #view-workflow .workflow-hero-title {
+  color: var(--ed-ink) !important;
+}
+
+html[data-theme="dark"] #view-workflow .workflow-hero-desc {
+  color: var(--ed-ink-2) !important;
+}
+
+html[data-theme="dark"] select option,
+html[data-theme="dark"] select optgroup {
+  background: var(--ed-sheet) !important;
+  color: var(--ed-ink) !important;
+}
