@@ -479,7 +479,8 @@ body {
 
 .ed-star-fullscreen-shell {
   width: 100%;
-  min-height: calc(100vh - 68px);
+  height: calc(100vh - 72px);
+  min-height: 600px;
   display: flex;
   flex-direction: column;
   background: var(--ed-sheet);
@@ -558,7 +559,7 @@ body {
   position: relative;
   flex: 1 1 auto;
   width: 100%;
-  min-height: max(540px, calc(100vh - 208px));
+  min-height: 0;
   background:
     radial-gradient(ellipse 68% 64% at 50% 50%, #FEFDFA 0%, #F6F2E8 62%, #ECE6D8 100%);
   overflow: hidden;
@@ -1734,7 +1735,8 @@ body.logged-in.ed-star-nav-mode .sidebar {
 
 body.ed-star-nav-mode #sidebarToggle,
 body.ed-star-nav-mode #home-m-menu,
-body.ed-star-nav-mode .user-badge {
+body.ed-star-nav-mode .user-badge,
+body.ed-star-nav-mode .ed-bookmark-bar {
   display: none !important;
 }
 
