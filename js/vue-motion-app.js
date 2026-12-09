@@ -2140,6 +2140,746 @@
     }).mount(railHost);
   }
 
+  // ---------- 8.9 Vue 3 分层泳道知识拓扑工作台（彻底重构杂乱力导图，零重叠 6 章 DAG + 聚焦依赖链 + 右侧诊断面板） ----------
+  function mountVueTopologyStudio(Vue, paletteRef, pushToast) {
+    if (!window.App) return;
+
+    var topoApp = null;
+    var topoHostEl = null;
+
+    function buildTopoDataset() {
+      var kb = (typeof KnowledgeBase !== 'undefined' && KnowledgeBase.topology)
+        ? KnowledgeBase.topology
+        : ((window.KnowledgeBase && window.KnowledgeBase.topology) || {});
+      var l1 = (kb.level1 || []).slice().sort(function (a, b) { return (a.order || 99) - (b.order || 99); });
+      var l2 = kb.level2 || [];
+      var rawEdges = kb.edges || [];
+      var mistakes = kb.mistakes || {};
+      var binding = kb.binding || {};
+      var meta = window.__META__ || {};
+
+      var l1Map = {};
+      l1.forEach(function (ch, idx) {
+        l1Map[ch.id] = {
+          id: ch.id,
+          order: ch.order || (idx + 1),
+          code: 'CH.0' + (ch.order || (idx + 1)),
+          title: ch.title || ch.id,
+          subtitle: ch.subtitle || ''
+        };
+      });
+
+      var nodes = l2.map(function (n) {
+        var b = binding[n.id] || {};
+        var m = meta[n.id] || {};
+        var ch = l1Map[n.parent] || { id: n.parent || 'other', order: 9, code: 'CH.00', title: n.parent || '其他' };
+        var errs = (n.errors && n.errors.length) ? n.errors : (mistakes[n.id] || []);
+        return {
+          id: n.id,
+          name: n.title || n.name || n.id,
+          desc: n.desc || '',
+          parent: ch.id,
+          chapterOrder: ch.order,
+          chapterCode: ch.code,
+          module: ch.title,
+          mastery: typeof n.mastery === 'number' ? n.mastery : 0.6,
+          freq: typeof n.freq === 'number' ? n.freq : 0.7,
+          difficulty: n.difficulty || '',
+          errors: errs,
+          chapterId: b.chapterId || '',
+          sectionId: b.sectionId || '',
+          knowledgeId: n.id,
+          preDependencies: m.preDependencies || [],
+          postRelations: m.postRelations || [],
+          difficultyScore: m.difficultyScore || (n.difficulty === '困难' ? 4 : n.difficulty === '中等' ? 3 : 2),
+          errorProneScore: typeof m.errorProneScore === 'number' ? m.errorProneScore : (errs.length >= 2 ? 0.65 : 0.4),
+          examFreqScore: typeof m.examFreqScore === 'number' ? m.examFreqScore : (typeof n.freq === 'number' ? n.freq : 0.7)
+        };
+      });
+
+      var nodeById = {};
+      nodes.forEach(function (n) { nodeById[n.id] = n; });
+
+      var edgeSeen = {};
+      var links = [];
+      function addLink(src, tgt, type, label, weight, desc) {
+        if (!src || !tgt || src === tgt || !nodeById[src] || !nodeById[tgt]) return;
+        var key = src + '->' + tgt;
+        if (edgeSeen[key]) return;
+        edgeSeen[key] = true;
+        links.push({
+          key: key,
+          source: src,
+          target: tgt,
+          type: type || 'solid',
+          label: label || '前置',
+          weight: typeof weight === 'number' ? weight : 0.75,
+          desc: desc || ''
+        });
+      }
+
+      rawEdges.forEach(function (e) {
+        addLink(e.source, e.target, e.type || 'solid', e.label || (e.type === 'solid' ? '强前置' : '关联'), e.type === 'solid' ? 0.85 : 0.55, e.desc || '');
+      });
+      nodes.forEach(function (n) {
+        (n.preDependencies || []).forEach(function (p) {
+          addLink(p.targetId, n.id, 'solid', '前置', p.preWeight || 0.75, p.desc || '');
+        });
+        (n.postRelations || []).forEach(function (p) {
+          addLink(n.id, p.targetId, 'dashed', '后置', p.postWeight || 0.65, p.desc || '');
+        });
+      });
+
+      var chapters = l1.map(function (ch, idx) {
+        var chNodes = nodes.filter(function (n) { return n.parent === ch.id; });
+        return {
+          id: ch.id,
+          order: ch.order || (idx + 1),
+          code: 'CH.0' + (ch.order || (idx + 1)),
+          title: ch.title,
+          subtitle: ch.subtitle || '',
+          nodes: chNodes
+        };
+      }).filter(function (c) { return c.nodes.length > 0; });
+
+      // 保持与 App.topoStudy / App.topoPractice 100% 兼容
+      window.App._tpGraphData = { nodes: nodes, links: links };
+      return { chapters: chapters, nodes: nodes, links: links, nodeById: nodeById };
+    }
+
+    function destroyVueTopo() {
+      if (topoApp) {
+        try { topoApp.unmount(); } catch (e) {}
+        topoApp = null;
+      }
+      var view = document.getElementById('view-topology');
+      if (view) {
+        view.innerHTML = '';
+        view.classList.remove('ed-topo-vue-enhanced');
+      }
+      topoHostEl = null;
+      window.App._tpInited = false;
+      window.App._tpChart = null;
+    }
+
+    function renderVueTopo() {
+      var view = document.getElementById('view-topology');
+      if (!view) return;
+      if (topoApp && topoHostEl && view.contains(topoHostEl)) {
+        // 已挂载：检查是否有待聚焦节点
+        if (window.App._tpPendingFocus && window.App._edTopoSelectByQuery) {
+          window.App._edTopoSelectByQuery(window.App._tpPendingFocus);
+          window.App._tpPendingFocus = null;
+        }
+        return;
+      }
+
+      destroyVueTopo();
+      view.classList.add('ed-topo-vue-enhanced');
+
+      var host = document.createElement('div');
+      host.id = 'vue-topo-studio-root';
+      host.className = 'ed-vue-root ed-topo-studio-host';
+      view.appendChild(host);
+      topoHostEl = host;
+      window.App._tpInited = true;
+
+      var initData = buildTopoDataset();
+      var ref = Vue.ref;
+      var computed = Vue.computed;
+      var onMounted = Vue.onMounted;
+      var onBeforeUnmount = Vue.onBeforeUnmount;
+
+      var dataRef = ref(initData);
+      // 异步补全 metadata.json 后无感刷新前后置元数据
+      if (typeof window.App._tpLoadMetadata === 'function') {
+        window.App._tpLoadMetadata().then(function () {
+          if (topoApp) dataRef.value = buildTopoDataset();
+        }).catch(function () {});
+      }
+
+      topoApp = Vue.createApp({
+        setup: function () {
+          var search = ref('');
+          var viewMode = ref('lanes'); // 'lanes' | 'focus'
+          var chapterFilter = ref('all');
+          var masteryFilter = ref('all'); // 'all' | 'weak' | 'highfreq'
+          var showAllEdges = ref(false);
+          var inspectorOpen = ref(window.innerWidth >= 1080);
+
+          // 默认选中高频枢纽节点（如矩阵可逆性判定 / 特征值），立即呈现清晰的前后置链路
+          var defaultNode = initData.nodes.find(function (n) { return n.id === 'tp-mat-7' || n.name.indexOf('可逆性') >= 0; }) || initData.nodes[0];
+          var selectedId = ref(defaultNode ? defaultNode.id : '');
+          var hoveredId = ref('');
+
+          // 平移与缩放状态（泳道全览模式）
+          var stageRef = ref(null);
+          var zoom = ref(1);
+          var panX = ref(0);
+          var panY = ref(0);
+          var dragging = ref(false);
+          var dragStart = { x: 0, y: 0, px: 0, py: 0 };
+
+          var pal = computed(function () { return getPaletteObj(paletteRef.value); });
+
+          var activeId = computed(function () {
+            return hoveredId.value || selectedId.value;
+          });
+
+          var selectedNode = computed(function () {
+            var map = dataRef.value.nodeById;
+            return map[selectedId.value] || dataRef.value.nodes[0] || null;
+          });
+
+          var stats = computed(function () {
+            var ns = dataRef.value.nodes;
+            var good = 0, mid = 0, weak = 0;
+            ns.forEach(function (n) {
+              if (n.mastery > 0.85) good++;
+              else if (n.mastery >= 0.6) mid++;
+              else weak++;
+            });
+            return { total: ns.length, chapters: dataRef.value.chapters.length, good: good, mid: mid, weak: weak };
+          });
+
+          // 前置与后置邻接表
+          var relationIndex = computed(function () {
+            var preMap = {};
+            var postMap = {};
+            dataRef.value.links.forEach(function (l) {
+              if (!preMap[l.target]) preMap[l.target] = [];
+              if (!postMap[l.source]) postMap[l.source] = [];
+              preMap[l.target].push(l);
+              postMap[l.source].push(l);
+            });
+            return { preMap: preMap, postMap: postMap };
+          });
+
+          var activeRelSets = computed(function () {
+            var id = activeId.value;
+            var pre = {};
+            var post = {};
+            if (!id) return { pre: pre, post: post };
+            (relationIndex.value.preMap[id] || []).forEach(function (l) { pre[l.source] = l; });
+            (relationIndex.value.postMap[id] || []).forEach(function (l) { post[l.target] = l; });
+            return { pre: pre, post: post };
+          });
+
+          var selectedPrereqs = computed(function () {
+            if (!selectedNode.value) return [];
+            var map = dataRef.value.nodeById;
+            var list = (relationIndex.value.preMap[selectedNode.value.id] || []).map(function (l) {
+              return { node: map[l.source], weight: l.weight, desc: l.desc, label: l.label };
+            }).filter(function (x) { return !!x.node; });
+            list.sort(function (a, b) { return (b.weight || 0) - (a.weight || 0); });
+            return list;
+          });
+
+          var selectedSuccs = computed(function () {
+            if (!selectedNode.value) return [];
+            var map = dataRef.value.nodeById;
+            var list = (relationIndex.value.postMap[selectedNode.value.id] || []).map(function (l) {
+              return { node: map[l.target], weight: l.weight, desc: l.desc, label: l.label };
+            }).filter(function (x) { return !!x.node; });
+            list.sort(function (a, b) { return (b.weight || 0) - (a.weight || 0); });
+            return list;
+          });
+
+          function matchesFilter(n) {
+            var q = search.value.trim().toLowerCase();
+            if (q && (n.name + ' ' + n.module + ' ' + n.desc + ' ' + n.id).toLowerCase().indexOf(q) < 0) {
+              return false;
+            }
+            if (chapterFilter.value !== 'all' && n.parent !== chapterFilter.value) return false;
+            if (masteryFilter.value === 'weak' && n.mastery >= 0.6) return false;
+            if (masteryFilter.value === 'highfreq' && n.examFreqScore < 0.78 && n.freq < 0.78) return false;
+            return true;
+          }
+
+          var matchedCount = computed(function () {
+            return dataRef.value.nodes.filter(matchesFilter).length;
+          });
+
+          // 确定性零重叠 6 列泳道坐标布局
+          var COL_W = 210;
+          var COL_GAP = 42;
+          var NODE_W = 192;
+          var NODE_H = 56;
+          var ROW_GAP = 14;
+          var PAD_X = 28;
+          var HEADER_H = 68;
+
+          var laneLayout = computed(function () {
+            var chs = chapterFilter.value === 'all'
+              ? dataRef.value.chapters
+              : dataRef.value.chapters.filter(function (c) { return c.id === chapterFilter.value; });
+
+            var lanes = [];
+            var positionedNodes = [];
+            var posMap = {};
+            var maxRows = 1;
+
+            chs.forEach(function (ch, cIdx) {
+              var laneX = PAD_X + cIdx * (COL_W + COL_GAP);
+              var list = ch.nodes;
+              if (list.length > maxRows) maxRows = list.length;
+              lanes.push({
+                id: ch.id,
+                code: ch.code,
+                title: ch.title,
+                count: list.length,
+                x: laneX,
+                w: COL_W
+              });
+              list.forEach(function (n, rIdx) {
+                var x = laneX + (COL_W - NODE_W) / 2;
+                var y = HEADER_H + rIdx * (NODE_H + ROW_GAP);
+                var item = {
+                  node: n,
+                  x: x,
+                  y: y,
+                  w: NODE_W,
+                  h: NODE_H,
+                  cx: x + NODE_W / 2,
+                  cy: y + NODE_H / 2
+                };
+                positionedNodes.push(item);
+                posMap[n.id] = item;
+              });
+            });
+
+            var canvasW = Math.max(280, PAD_X * 2 + chs.length * COL_W + Math.max(0, chs.length - 1) * COL_GAP);
+            var canvasH = Math.max(460, HEADER_H + maxRows * (NODE_H + ROW_GAP) + 36);
+
+            // 生成平滑三次贝塞尔连线
+            var curId = activeId.value;
+            var edgePaths = [];
+            dataRef.value.links.forEach(function (l) {
+              var a = posMap[l.source];
+              var b = posMap[l.target];
+              if (!a || !b) return;
+              var isIn = l.target === curId;
+              var isOut = l.source === curId;
+              if (!showAllEdges.value && !isIn && !isOut) return;
+
+              var sameCol = Math.abs(a.x - b.x) < 10;
+              var d = '';
+              if (sameCol) {
+                var dir = a.y < b.y ? 1 : -1;
+                var sx = a.x + a.w;
+                var sy = a.cy;
+                var tx = b.x + b.w;
+                var ty = b.cy;
+                var bulge = Math.min(54, 24 + Math.abs(ty - sy) * 0.16);
+                d = 'M ' + sx + ' ' + sy + ' C ' + (sx + bulge) + ' ' + (sy + dir * 12) + ', ' + (tx + bulge) + ' ' + (ty - dir * 12) + ', ' + tx + ' ' + ty;
+              } else {
+                var forward = a.x < b.x;
+                var x1 = forward ? (a.x + a.w) : a.x;
+                var y1 = a.cy;
+                var x2 = forward ? b.x : (b.x + b.w);
+                var y2 = b.cy;
+                var dx = Math.max(46, Math.abs(x2 - x1) * 0.44);
+                var c1x = forward ? (x1 + dx) : (x1 - dx);
+                var c2x = forward ? (x2 - dx) : (x2 + dx);
+                d = 'M ' + x1 + ' ' + y1 + ' C ' + c1x + ' ' + y1 + ', ' + c2x + ' ' + y2 + ', ' + x2 + ' ' + y2;
+              }
+              edgePaths.push({
+                key: l.key,
+                d: d,
+                kind: isIn ? 'pre' : (isOut ? 'post' : 'bg')
+              });
+            });
+
+            return {
+              width: canvasW,
+              height: canvasH,
+              lanes: lanes,
+              nodes: positionedNodes,
+              edges: edgePaths
+            };
+          });
+
+          function masteryLevel(m) {
+            if (m > 0.85) return 'good';
+            if (m >= 0.6) return 'mid';
+            return 'weak';
+          }
+
+          function masteryLabel(m) {
+            if (m > 0.85) return '良好';
+            if (m >= 0.6) return '临界';
+            return '薄弱';
+          }
+
+          function nodeRelationClass(n) {
+            var id = activeId.value;
+            var filtered = matchesFilter(n);
+            var isSel = n.id === selectedId.value;
+            var isHov = n.id === hoveredId.value;
+            var isPre = !!activeRelSets.value.pre[n.id];
+            var isPost = !!activeRelSets.value.post[n.id];
+            var hasFilter = search.value.trim() !== '' || masteryFilter.value !== 'all';
+            var dim = false;
+            if (hasFilter && !filtered) dim = true;
+            else if (id && !isSel && !isHov && !isPre && !isPost) dim = true;
+            return {
+              'is-selected': isSel,
+              'is-pre': !isSel && isPre,
+              'is-post': !isSel && isPost,
+              'is-match': hasFilter && filtered,
+              'is-dimmed': dim
+            };
+          }
+
+          function selectNode(n, openDrawer) {
+            if (!n) return;
+            selectedId.value = n.id;
+            if (openDrawer !== false) inspectorOpen.value = true;
+          }
+
+          function focusSearchFirst() {
+            var hit = dataRef.value.nodes.find(matchesFilter);
+            if (hit) {
+              selectNode(hit, true);
+              if (pushToast) pushToast('已定位知识点：' + hit.name, 'info');
+            } else if (pushToast) {
+              pushToast('未找到匹配的知识点', 'warn');
+            }
+          }
+
+          function fitCanvas() {
+            if (!stageRef.value) { zoom.value = 1; panX.value = 0; panY.value = 0; return; }
+            var rect = stageRef.value.getBoundingClientRect();
+            var lw = laneLayout.value.width;
+            var lh = laneLayout.value.height;
+            var s = Math.min(1, (rect.width - 24) / lw, (rect.height - 24) / lh);
+            zoom.value = Math.max(0.55, Math.min(1, Math.round(s * 100) / 100));
+            panX.value = Math.max(0, Math.round((rect.width - lw * zoom.value) / 2));
+            panY.value = 10;
+          }
+
+          function stepZoom(delta) {
+            zoom.value = Math.max(0.5, Math.min(1.45, Math.round((zoom.value + delta) * 100) / 100));
+          }
+
+          function onStageWheel(e) {
+            if (viewMode.value !== 'lanes') return;
+            if (e.ctrlKey || e.metaKey) {
+              e.preventDefault();
+              stepZoom(e.deltaY < 0 ? 0.1 : -0.1);
+            } else {
+              e.preventDefault();
+              panX.value -= e.deltaX || (e.shiftKey ? e.deltaY : 0);
+              panY.value -= e.shiftKey ? 0 : e.deltaY;
+            }
+          }
+
+          function onStageDown(e) {
+            if (viewMode.value !== 'lanes') return;
+            if (e.target && e.target.closest && e.target.closest('button, input')) return;
+            dragging.value = true;
+            dragStart = { x: e.clientX, y: e.clientY, px: panX.value, py: panY.value };
+          }
+
+          function onStageMove(e) {
+            if (!dragging.value) return;
+            panX.value = dragStart.px + (e.clientX - dragStart.x);
+            panY.value = dragStart.py + (e.clientY - dragStart.y);
+          }
+
+          function onStageUp() { dragging.value = false; }
+
+          function selectByQuery(q) {
+            if (!q) return;
+            var ql = String(q).toLowerCase();
+            var hit = dataRef.value.nodes.find(function (n) {
+              return n.id === q || n.name === q || n.name.toLowerCase().indexOf(ql) >= 0;
+            });
+            if (hit) {
+              selectedId.value = hit.id;
+              inspectorOpen.value = true;
+            }
+          }
+
+          window.App._edTopoSelectByQuery = selectByQuery;
+
+          function goStudy() {
+            if (!selectedNode.value) return;
+            if (typeof window.App.topoStudy === 'function') window.App.topoStudy(selectedNode.value.id);
+          }
+
+          function goPractice() {
+            if (!selectedNode.value) return;
+            if (typeof window.App.topoPractice === 'function') window.App.topoPractice(selectedNode.value.id);
+          }
+
+          function askTutor() {
+            if (!selectedNode.value) return;
+            var n = selectedNode.value;
+            jumpToChatWithPrompt('请结合拓扑前置依赖，系统讲解「' + n.name + '」的核心定义、判定方法、典型例题与常见易错点。');
+          }
+
+          function goHome() {
+            if (typeof window.App.switchView === 'function') window.App.switchView('home');
+          }
+
+          onMounted(function () {
+            if (window.App._tpPendingFocus) {
+              selectByQuery(window.App._tpPendingFocus);
+              window.App._tpPendingFocus = null;
+            }
+            // 移动端默认聚焦到第一章泳道，确保清晰可读
+            if (window.innerWidth <= 768 && dataRef.value.chapters.length) {
+              chapterFilter.value = dataRef.value.chapters[0].id;
+            }
+            setTimeout(fitCanvas, 60);
+            window.addEventListener('mouseup', onStageUp);
+          });
+
+          onBeforeUnmount(function () {
+            window.removeEventListener('mouseup', onStageUp);
+          });
+
+          return {
+            pal: pal,
+            data: dataRef,
+            stats: stats,
+            search: search,
+            viewMode: viewMode,
+            chapterFilter: chapterFilter,
+            masteryFilter: masteryFilter,
+            showAllEdges: showAllEdges,
+            inspectorOpen: inspectorOpen,
+            selectedId: selectedId,
+            hoveredId: hoveredId,
+            selectedNode: selectedNode,
+            selectedPrereqs: selectedPrereqs,
+            selectedSuccs: selectedSuccs,
+            matchedCount: matchedCount,
+            laneLayout: laneLayout,
+            stageRef: stageRef,
+            zoom: zoom,
+            panX: panX,
+            panY: panY,
+            dragging: dragging,
+            masteryLevel: masteryLevel,
+            masteryLabel: masteryLabel,
+            nodeRelationClass: nodeRelationClass,
+            selectNode: selectNode,
+            focusSearchFirst: focusSearchFirst,
+            fitCanvas: fitCanvas,
+            stepZoom: stepZoom,
+            onStageWheel: onStageWheel,
+            onStageDown: onStageDown,
+            onStageMove: onStageMove,
+            onStageUp: onStageUp,
+            goStudy: goStudy,
+            goPractice: goPractice,
+            askTutor: askTutor,
+            goHome: goHome
+          };
+        },
+        template:
+          '<div class="ed-topo-shell">' +
+            '<!-- 顶部智能控制栏 -->' +
+            '<div class="ed-topo-head">' +
+              '<div class="ed-topo-head-top">' +
+                '<div class="ed-topo-title-group">' +
+                  '<span class="ed-chat-live-dot" aria-hidden="true"></span>' +
+                  '<h1 class="ed-topo-title">知识点拓扑图谱</h1>' +
+                  '<span class="ed-topo-stat-pill">{{ stats.chapters }} 章 · {{ stats.total }} 节点</span>' +
+                  '<span class="ed-topo-stat-chip is-weak ed-topbar-hide-sm">薄弱 {{ stats.weak }}</span>' +
+                  '<span class="ed-topo-stat-chip is-mid ed-topbar-hide-sm">临界 {{ stats.mid }}</span>' +
+                  '<span class="ed-topo-stat-chip is-good ed-topbar-hide-sm">良好 {{ stats.good }}</span>' +
+                '</div>' +
+                '<div class="ed-topo-controls">' +
+                  '<div class="ed-topo-search-box">' +
+                    '<input v-model="search" type="text" class="ed-topo-search-input" placeholder="搜索知识点，回车定位…" @keydown.enter="focusSearchFirst" />' +
+                    '<button v-if="search" type="button" class="ed-topo-search-clear" @click="search = \'\'" aria-label="清空">✕</button>' +
+                  '</div>' +
+                  '<div class="ed-topo-mode-rail" role="group" aria-label="视图模式">' +
+                    '<button type="button" class="ed-topo-mode-btn" :class="{ active: viewMode === \'lanes\' }" @click="viewMode = \'lanes\'; $nextTick(fitCanvas)">分层泳道</button>' +
+                    '<button type="button" class="ed-topo-mode-btn" :class="{ active: viewMode === \'focus\' }" @click="viewMode = \'focus\'">聚焦依赖链</button>' +
+                  '</div>' +
+                  '<button type="button" class="ed-btn ed-topo-edge-toggle ed-topbar-hide-sm" :class="{ \'is-on\': showAllEdges }" @click="showAllEdges = !showAllEdges">{{ showAllEdges ? "仅看当前链路" : "显示全部连线" }}</button>' +
+                  '<button type="button" class="ed-btn ed-topo-insp-toggle" @click="inspectorOpen = !inspectorOpen">{{ inspectorOpen ? "收起详情" : "节点详情" }}</button>' +
+                  '<button type="button" class="ed-btn ed-topbar-hide-sm" @click="goHome">返回星图</button>' +
+                '</div>' +
+              '</div>' +
+
+              '<div class="ed-topo-filter-row">' +
+                '<div class="ed-topo-ch-tabs">' +
+                  '<button type="button" class="ed-topo-ch-btn" :class="{ active: chapterFilter === \'all\' }" @click="chapterFilter = \'all\'; $nextTick(fitCanvas)">全部 6 章</button>' +
+                  '<button v-for="ch in data.chapters" :key="ch.id" type="button" class="ed-topo-ch-btn" :class="{ active: chapterFilter === ch.id }" @click="chapterFilter = ch.id; $nextTick(fitCanvas)">{{ ch.code }} {{ ch.title }}</button>' +
+                '</div>' +
+                '<div class="ed-topo-prio-tabs">' +
+                  '<button type="button" class="ed-topo-prio-btn" :class="{ active: masteryFilter === \'all\' }" @click="masteryFilter = \'all\'">全部</button>' +
+                  '<button type="button" class="ed-topo-prio-btn" :class="{ active: masteryFilter === \'weak\' }" @click="masteryFilter = \'weak\'">薄弱优先</button>' +
+                  '<button type="button" class="ed-topo-prio-btn" :class="{ active: masteryFilter === \'highfreq\' }" @click="masteryFilter = \'highfreq\'">高频考点</button>' +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+
+            '<!-- 主工作区：左侧结构化图谱舞台 + 右侧诊断面板 -->' +
+            '<div class="ed-topo-body" :class="{ \'is-inspector-open\': inspectorOpen }">' +
+              '<div ref="stageRef" class="ed-topo-stage" :class="{ \'is-dragging\': dragging, \'is-focus-mode\': viewMode === \'focus\' }" @wheel="onStageWheel" @mousedown="onStageDown" @mousemove="onStageMove" @mouseup="onStageUp">' +
+
+                '<!-- 模式 A：零重叠 6 章分层泳道 DAG 画布 -->' +
+                '<div v-if="viewMode === \'lanes\'" class="ed-topo-world" :style="{ width: laneLayout.width + \'px\', height: laneLayout.height + \'px\', transform: \'translate3d(\' + panX + \'px, \' + panY + \'px, 0) scale(\' + zoom + \')\' }">' +
+                  '<!-- 6 章背景泳道 -->' +
+                  '<div v-for="ln in laneLayout.lanes" :key="ln.id" class="ed-topo-lane" :style="{ left: ln.x + \'px\', width: ln.w + \'px\', height: (laneLayout.height - 20) + \'px\' }">' +
+                    '<div class="ed-topo-lane-head">' +
+                      '<span class="ed-topo-lane-code">{{ ln.code }}</span>' +
+                      '<span class="ed-topo-lane-title">{{ ln.title }}</span>' +
+                      '<span class="ed-topo-lane-cnt">{{ ln.count }}</span>' +
+                    '</div>' +
+                  '</div>' +
+
+                  '<!-- 平滑三次贝塞尔依赖连线 SVG -->' +
+                  '<svg class="ed-topo-svg" :width="laneLayout.width" :height="laneLayout.height" :viewBox="\'0 0 \' + laneLayout.width + \' \' + laneLayout.height" aria-hidden="true">' +
+                    '<defs>' +
+                      '<marker id="ed-tp-arr-pre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 9 5 L 0 9 z" :fill="pal.signal" /></marker>' +
+                      '<marker id="ed-tp-arr-post" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 9 5 L 0 9 z" :fill="pal.primary" /></marker>' +
+                      '<marker id="ed-tp-arr-bg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M 0 1 L 9 5 L 0 9 z" :fill="\'rgba(\' + pal.rgbPrimary + \',0.35)\'" /></marker>' +
+                    '</defs>' +
+                    '<path v-for="ep in laneLayout.edges" :key="ep.key" :d="ep.d" fill="none" class="ed-topo-edge" :class="\'kind-\' + ep.kind" :stroke="ep.kind === \'pre\' ? pal.signal : (ep.kind === \'post\' ? pal.primary : (\'rgba(\' + pal.rgbPrimary + \',0.16)\'))" :stroke-width="ep.kind === \'bg\' ? 1 : 2.1" :marker-end="ep.kind === \'pre\' ? \'url(#ed-tp-arr-pre)\' : (ep.kind === \'post\' ? \'url(#ed-tp-arr-post)\' : \'url(#ed-tp-arr-bg)\')" />' +
+                  '</svg>' +
+
+                  '<!-- 零重叠精装知识点卡片 -->' +
+                  '<button v-for="item in laneLayout.nodes" :key="item.node.id" type="button" class="ed-topo-node" :class="[nodeRelationClass(item.node), \'mast-\' + masteryLevel(item.node.mastery)]" :style="{ left: item.x + \'px\', top: item.y + \'px\', width: item.w + \'px\', height: item.h + \'px\' }" @mouseenter="hoveredId = item.node.id" @mouseleave="hoveredId = \'\'" @click="selectNode(item.node, true)">' +
+                    '<span class="ed-topo-node-bar" aria-hidden="true"></span>' +
+                    '<span class="ed-topo-node-main">' +
+                      '<span class="ed-topo-node-name">{{ item.node.name }}</span>' +
+                      '<span class="ed-topo-node-meta">掌握 {{ Math.round(item.node.mastery * 100) }}% · 考频 {{ Math.round(item.node.examFreqScore * 100) }}%</span>' +
+                    '</span>' +
+                  '</button>' +
+                '</div>' +
+
+                '<!-- 模式 B：三列聚焦依赖链视图（前置依赖 -> 当前核心 -> 后续解锁） -->' +
+                '<div v-else-if="selectedNode" class="ed-topo-focus-view">' +
+                  '<div class="ed-topo-fcol">' +
+                    '<div class="ed-topo-fcol-head is-pre">前置依赖 · {{ selectedPrereqs.length }}</div>' +
+                    '<div v-if="selectedPrereqs.length" class="ed-topo-flist">' +
+                      '<button v-for="p in selectedPrereqs" :key="p.node.id" type="button" class="ed-topo-fcard is-pre" @click="selectNode(p.node, true)">' +
+                        '<div class="ed-topo-fcard-top"><span class="ed-topo-fcard-ch">{{ p.node.module }}</span><span class="ed-topo-fcard-w">权重 {{ Math.round((p.weight || 0.75) * 100) }}%</span></div>' +
+                        '<div class="ed-topo-fcard-name">{{ p.node.name }}</div>' +
+                        '<div v-if="p.desc" class="ed-topo-fcard-desc">{{ p.desc }}</div>' +
+                      '</button>' +
+                    '</div>' +
+                    '<div v-else class="ed-topo-fempty">基础入门节点，无需前置知识</div>' +
+                  '</div>' +
+
+                  '<div class="ed-topo-farrow" aria-hidden="true">→</div>' +
+
+                  '<div class="ed-topo-fcol is-center">' +
+                    '<div class="ed-topo-fcol-head is-cur">当前聚焦核心</div>' +
+                    '<div class="ed-topo-fcenter-card" :class="\'mast-\' + masteryLevel(selectedNode.mastery)">' +
+                      '<div class="ed-topo-fcenter-ch">{{ selectedNode.chapterCode }} · {{ selectedNode.module }}</div>' +
+                      '<div class="ed-topo-fcenter-name">{{ selectedNode.name }}</div>' +
+                      '<div class="ed-topo-fcenter-desc">{{ selectedNode.desc || "线性代数核心知识点" }}</div>' +
+                      '<div class="ed-topo-fcenter-bar"><span :style="{ width: Math.round(selectedNode.mastery * 100) + \'%\' }"></span></div>' +
+                      '<div class="ed-topo-fcenter-foot"><span>掌握度 {{ Math.round(selectedNode.mastery * 100) }}%（{{ masteryLabel(selectedNode.mastery) }}）</span><span>考频 {{ Math.round(selectedNode.examFreqScore * 100) }}%</span></div>' +
+                    '</div>' +
+                  '</div>' +
+
+                  '<div class="ed-topo-farrow" aria-hidden="true">→</div>' +
+
+                  '<div class="ed-topo-fcol">' +
+                    '<div class="ed-topo-fcol-head is-post">后续解锁 · {{ selectedSuccs.length }}</div>' +
+                    '<div v-if="selectedSuccs.length" class="ed-topo-flist">' +
+                      '<button v-for="s in selectedSuccs" :key="s.node.id" type="button" class="ed-topo-fcard is-post" @click="selectNode(s.node, true)">' +
+                        '<div class="ed-topo-fcard-top"><span class="ed-topo-fcard-ch">{{ s.node.module }}</span><span class="ed-topo-fcard-w">关联 {{ Math.round((s.weight || 0.7) * 100) }}%</span></div>' +
+                        '<div class="ed-topo-fcard-name">{{ s.node.name }}</div>' +
+                        '<div v-if="s.desc" class="ed-topo-fcard-desc">{{ s.desc }}</div>' +
+                      '</button>' +
+                    '</div>' +
+                    '<div v-else class="ed-topo-fempty">综合应用终点节点</div>' +
+                  '</div>' +
+                '</div>' +
+
+                '<!-- 左下角图例 + 缩放控制条 -->' +
+                '<div v-if="viewMode === \'lanes\'" class="ed-topo-hud">' +
+                  '<div class="ed-topo-legend">' +
+                    '<span><i class="ed-lg-dot is-good"></i>良好</span>' +
+                    '<span><i class="ed-lg-dot is-mid"></i>临界</span>' +
+                    '<span><i class="ed-lg-dot is-weak"></i>薄弱</span>' +
+                    '<span class="ed-topbar-hide-sm"><i class="ed-lg-line is-pre"></i>前置依赖</span>' +
+                    '<span class="ed-topbar-hide-sm"><i class="ed-lg-line is-post"></i>后续解锁</span>' +
+                  '</div>' +
+                  '<div class="ed-topo-zoom-bar">' +
+                    '<button type="button" @click="stepZoom(-0.12)" title="缩小">−</button>' +
+                    '<span>{{ Math.round(zoom * 100) }}%</span>' +
+                    '<button type="button" @click="stepZoom(0.12)" title="放大">+</button>' +
+                    '<button type="button" @click="fitCanvas" title="适配屏幕">适配</button>' +
+                  '</div>' +
+                '</div>' +
+              '</div>' +
+
+              '<!-- 右侧 Vue 3 知识点深度诊断与跳转面板 -->' +
+              '<aside v-if="selectedNode" class="ed-topo-inspector">' +
+                '<div class="ed-topo-insp-head">' +
+                  '<div>' +
+                    '<span class="ed-topo-insp-ch">{{ selectedNode.chapterCode }} · {{ selectedNode.module }}</span>' +
+                    '<h2 class="ed-topo-insp-name">{{ selectedNode.name }}</h2>' +
+                  '</div>' +
+                  '<button type="button" class="ed-chat-rail-close" @click="inspectorOpen = false" aria-label="收起详情">✕</button>' +
+                '</div>' +
+                '<div class="ed-topo-insp-body">' +
+                  '<p v-if="selectedNode.desc" class="ed-topo-insp-desc">{{ selectedNode.desc }}</p>' +
+                  '<div class="ed-topo-kpi-grid">' +
+                    '<div class="ed-topo-kpi"><span class="ed-topo-kpi-lbl">掌握度</span><strong :class="\'mast-txt-\' + masteryLevel(selectedNode.mastery)">{{ Math.round(selectedNode.mastery * 100) }}%</strong><small>{{ masteryLabel(selectedNode.mastery) }}</small></div>' +
+                    '<div class="ed-topo-kpi"><span class="ed-topo-kpi-lbl">考频</span><strong>{{ Math.round(selectedNode.examFreqScore * 100) }}%</strong><small>{{ selectedNode.examFreqScore >= 0.75 ? "高频必考" : "常考" }}</small></div>' +
+                    '<div class="ed-topo-kpi"><span class="ed-topo-kpi-lbl">易错度</span><strong>{{ Math.round(selectedNode.errorProneScore * 100) }}%</strong><small>{{ selectedNode.difficulty || "核心" }}</small></div>' +
+                  '</div>' +
+
+                  '<div class="ed-topo-insp-sec">' +
+                    '<div class="ed-topo-insp-stitle is-pre">前置依赖（{{ selectedPrereqs.length }}）</div>' +
+                    '<div v-if="selectedPrereqs.length" class="ed-topo-rel-chips">' +
+                      '<button v-for="p in selectedPrereqs" :key="\'ip-\' + p.node.id" type="button" class="ed-topo-rel-chip is-pre" @click="selectNode(p.node, true)">{{ p.node.name }} →</button>' +
+                    '</div>' +
+                    '<div v-else class="ed-topo-insp-empty">入门基础节点，可直接学习</div>' +
+                  '</div>' +
+
+                  '<div class="ed-topo-insp-sec">' +
+                    '<div class="ed-topo-insp-stitle is-post">后续解锁（{{ selectedSuccs.length }}）</div>' +
+                    '<div v-if="selectedSuccs.length" class="ed-topo-rel-chips">' +
+                      '<button v-for="s in selectedSuccs" :key="\'is-\' + s.node.id" type="button" class="ed-topo-rel-chip is-post" @click="selectNode(s.node, true)">→ {{ s.node.name }}</button>' +
+                    '</div>' +
+                    '<div v-else class="ed-topo-insp-empty">综合应用核心节点</div>' +
+                  '</div>' +
+
+                  '<div class="ed-topo-insp-sec">' +
+                    '<div class="ed-topo-insp-stitle">高频易错预警（{{ selectedNode.errors.length }}）</div>' +
+                    '<ul v-if="selectedNode.errors.length" class="ed-topo-err-list">' +
+                      '<li v-for="(err, idx) in selectedNode.errors" :key="idx"><span class="ed-topo-err-num">{{ idx + 1 }}</span><span>{{ err }}</span></li>' +
+                    '</ul>' +
+                    '<div v-else class="ed-topo-insp-empty">暂无记录的易错陷阱</div>' +
+                  '</div>' +
+                '</div>' +
+                '<div class="ed-topo-insp-foot">' +
+                  '<button type="button" class="ed-btn primary" @click="goStudy">开始学习 →</button>' +
+                  '<button type="button" class="ed-btn" @click="askTutor">问助教</button>' +
+                  '<button type="button" class="ed-btn" @click="goPractice">去练习</button>' +
+                '</div>' +
+              '</aside>' +
+            '</div>' +
+          '</div>'
+      });
+
+      topoApp.mount(host);
+    }
+
+    // 接管 App.renderTopology 与 App.topologyDestroy，确保从星图/侧栏/聊天跳转全部走新版 Vue 3 拓扑图谱
+    window.App.renderTopology = renderVueTopo;
+    window.App.topologyDestroy = destroyVueTopo;
+
+    // 若页面初始即处于 topology 视图，立即渲染
+    var curView = document.getElementById('view-topology');
+    if (curView && curView.classList.contains('active')) {
+      renderVueTopo();
+    }
+  }
+
   function bootstrap() {
     if (typeof window.Vue === 'undefined' || !window.Vue.createApp) {
       console.warn('[editorial-vue] Vue 3 runtime 未加载');
@@ -2228,6 +2968,7 @@
     mountVueMatrixPlate(Vue, paletteRef, pushToast);
     mountHomeStructureOptimizer(Vue, pushToast);
     mountVueChatStudio(Vue, stateRefs, pushToast);
+    mountVueTopologyStudio(Vue, paletteRef, pushToast);
     initEditorialDraftingCanvas(motionState, paletteRef);
     var inter = initEditorialInteractions();
     hookViewTransitions(motionState, function (v) {
