@@ -1376,10 +1376,20 @@
       setup: function () {
         var query = ref('');
         var activeIdx = ref(0);
+        var activeCat = ref('all');
         var inputEl = ref(null);
+        var listEl = ref(null);
+
+        var CMD_TABS = [
+          { key: 'all', label: '全部' },
+          { key: 'study', label: '学习与计算' },
+          { key: 'practice', label: '测试与画像' },
+          { key: 'prompt', label: '线代速问' },
+          { key: 'setting', label: '配色与设置' }
+        ];
 
         var motionLabel = computed(function () {
-          return motionModeRef.value === 'reduced' ? '动效：静止' : '动效：精雅';
+          return motionModeRef.value === 'reduced' ? '动效：静止' : '动效：科技动感';
         });
 
         var currentViewLabel = computed(function () {
@@ -1389,34 +1399,47 @@
         var allCommands = computed(function () {
           var list = [];
           VIEW_META.forEach(function (v) {
+            var cat = (v.group === '学习' || v.group === '计算' || v.group === '目录') ? 'study' : 'practice';
             list.push({
-              key: 'view:' + v.id, code: v.code, title: v.title, desc: v.desc, group: v.group,
+              key: 'view:' + v.id,
+              viewId: v.id,
+              cat: cat,
+              code: v.code,
+              title: v.title,
+              desc: v.desc,
+              group: v.group,
               run: function () { if (window.App && typeof App.switchView === 'function') App.switchView(v.id); }
             });
           });
           QUICK_PROMPTS.forEach(function (qp, idx) {
             list.push({
-              key: 'prompt:' + idx, code: qp.code, title: qp.title, desc: qp.desc, group: '提问',
+              key: 'prompt:' + idx,
+              cat: 'prompt',
+              code: qp.code,
+              title: qp.title,
+              desc: qp.desc,
+              group: '提问',
               run: function () { jumpToChatWithPrompt(qp.prompt); }
             });
           });
           list.push({
-            key: 'act:star', code: '星盘', title: '展开动态星状功能导航 (Alt+S)', desc: '以双轨星图形式快速切换全部 16 项功能', group: '导航',
+            key: 'act:star', cat: 'setting', code: '星盘', title: '展开动态星状功能导航 (Alt+S)', desc: '以双轨星图形式快速切换全部 16 项功能', group: '导航',
             run: function () { starOverlayOpen.value = true; }
           });
           list.push({
-            key: 'act:sidebar', code: '布局', title: stateRefs.starNavMode.value ? '切换为传统列表侧栏' : '切换为星状导航全宽画布',
+            key: 'act:sidebar', cat: 'setting', code: '布局', title: stateRefs.starNavMode.value ? '切换为传统列表侧栏' : '切换为星状导航全宽画布',
             desc: '在全宽星状导航与传统左侧目录栏间切换', group: '设置',
             run: function () { toggleSidebarMode(); }
           });
           list.push({
-            key: 'act:motion', code: '效01', title: '切换页面动效（当前：' + (motionModeRef.value === 'reduced' ? '静止' : '科技动感') + '）',
+            key: 'act:motion', cat: 'setting', code: '效01', title: '切换页面动效（当前：' + (motionModeRef.value === 'reduced' ? '静止' : '科技动感') + '）',
             desc: '在科技动态特效与完全静止模式间切换', group: '设置',
             run: function () { toggleMotionMode(); }
           });
           ED_PALETTES.forEach(function (pal, pIdx) {
             list.push({
               key: 'pal:' + pal.key,
+              cat: 'setting',
               code: '色0' + (pIdx + 1),
               title: '切换配色：' + pal.name + (stateRefs.palette.value === pal.key ? '（当前）' : ''),
               desc: pal.desc,
@@ -1429,16 +1452,33 @@
 
         var filteredCommands = computed(function () {
           var q = query.value.trim().toLowerCase();
-          if (!q) return allCommands.value;
+          var cat = activeCat.value;
           return allCommands.value.filter(function (c) {
+            if (cat !== 'all' && c.cat !== cat) return false;
+            if (!q) return true;
             return (c.code + ' ' + c.title + ' ' + c.desc + ' ' + c.group).toLowerCase().indexOf(q) >= 0;
           });
         });
+
+        function scrollActiveIntoView() {
+          nextTick(function () {
+            if (!listEl.value) return;
+            var el = listEl.value.querySelector('.ed-cmd-row.is-active');
+            if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
+          });
+        }
+
+        function selectCmdCat(key) {
+          activeCat.value = key;
+          activeIdx.value = 0;
+          if (listEl.value) listEl.value.scrollTop = 0;
+        }
 
         function openCmd() {
           starOverlayOpen.value = false;
           cmdOpen.value = true;
           query.value = '';
+          activeCat.value = 'all';
           activeIdx.value = 0;
           nextTick(function () { if (inputEl.value) inputEl.value.focus(); });
         }
@@ -1479,9 +1519,23 @@
           }
           if (!cmdOpen.value) return;
           var list = filteredCommands.value;
-          if (e.key === 'ArrowDown') { e.preventDefault(); if (list.length) activeIdx.value = (activeIdx.value + 1) % list.length; }
-          else if (e.key === 'ArrowUp') { e.preventDefault(); if (list.length) activeIdx.value = (activeIdx.value - 1 + list.length) % list.length; }
-          else if (e.key === 'Enter') { e.preventDefault(); if (list[activeIdx.value]) runCmd(list[activeIdx.value]); }
+          if (e.key === 'Tab') {
+            e.preventDefault();
+            var ci = 0;
+            for (var ti = 0; ti < CMD_TABS.length; ti++) {
+              if (CMD_TABS[ti].key === activeCat.value) { ci = ti; break; }
+            }
+            selectCmdCat(CMD_TABS[(ci + 1) % CMD_TABS.length].key);
+          } else if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            if (list.length) { activeIdx.value = (activeIdx.value + 1) % list.length; scrollActiveIntoView(); }
+          } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            if (list.length) { activeIdx.value = (activeIdx.value - 1 + list.length) % list.length; scrollActiveIntoView(); }
+          } else if (e.key === 'Enter') {
+            e.preventDefault();
+            if (list[activeIdx.value]) runCmd(list[activeIdx.value]);
+          }
         }
 
         onMounted(function () { window.addEventListener('keydown', onKeydown); });
@@ -1489,9 +1543,11 @@
 
         return {
           routeRunning: routeRunning, toasts: toasts, cmdOpen: cmdOpen, starOverlayOpen: starOverlayOpen,
-          query: query, activeIdx: activeIdx, inputEl: inputEl, motionLabel: motionLabel,
+          query: query, activeIdx: activeIdx, activeCat: activeCat, cmdTabs: CMD_TABS,
+          inputEl: inputEl, listEl: listEl, motionLabel: motionLabel,
           currentViewLabel: currentViewLabel, filteredCommands: filteredCommands,
           starNavMode: stateRefs.starNavMode, currentView: stateRefs.currentView,
+          selectCmdCat: selectCmdCat,
           openCmd: openCmd, closeCmd: closeCmd, openStarOverlay: openStarOverlay, closeStarOverlay: closeStarOverlay,
           runCmd: runCmd, toggleMotionMode: toggleMotionMode, toggleSidebarMode: toggleSidebarMode
         };
@@ -1524,19 +1580,40 @@
           '</Transition>' +
           '<Transition name="ed-modal">' +
             '<div v-if="cmdOpen" class="ed-cmd-backdrop" @click.self="closeCmd">' +
-              '<div class="ed-cmd-dialog" role="dialog" aria-modal="true" aria-label="学术目录检索">' +
+              '<div class="ed-cmd-dialog" role="dialog" aria-modal="true" aria-label="秩研全站命令目录">' +
                 '<div class="ed-cmd-head">' +
-                  '<input ref="inputEl" v-model="query" class="ed-cmd-input" type="text" placeholder="检索章节模块、线代核心问题或阅读设置…" @input="activeIdx = 0" />' +
-                  '<span class="ed-cmd-esc" @click="closeCmd">ESC</span>' +
+                  '<span class="ed-cmd-search-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg></span>' +
+                  '<input ref="inputEl" v-model="query" class="ed-cmd-input" type="text" placeholder="检索 18 个功能模块、线代核心速问、配色方案或布局设置…" @input="activeIdx = 0" />' +
+                  '<button v-if="query" type="button" class="ed-cmd-clear" @click="query = \'\'; activeIdx = 0" aria-label="清空">✕</button>' +
+                  '<span class="ed-cmd-count">{{ filteredCommands.length }} 项</span>' +
+                  '<button type="button" class="ed-cmd-esc" @click="closeCmd">ESC</button>' +
                 '</div>' +
-                '<div class="ed-cmd-list">' +
+                '<div class="ed-cmd-tabs" role="tablist" aria-label="目录分类筛选">' +
+                  '<button v-for="t in cmdTabs" :key="t.key" type="button" class="ed-cmd-tab" :class="{ active: activeCat === t.key }" @click="selectCmdCat(t.key)">{{ t.label }}</button>' +
+                '</div>' +
+                '<div ref="listEl" class="ed-cmd-list">' +
                   '<div v-for="(item, idx) in filteredCommands" :key="item.key" class="ed-cmd-row" :class="{ \'is-active\': idx === activeIdx }" @mouseenter="activeIdx = idx" @click="runCmd(item)">' +
-                    '<div class="ed-cmd-left"><span class="ed-cmd-code">{{ item.code }}</span><div style="min-width:0;"><div class="ed-cmd-title">{{ item.title }}</div><div class="ed-cmd-desc">{{ item.desc }}</div></div></div>' +
-                    '<span class="ed-cmd-group">{{ item.group }}</span>' +
+                    '<div class="ed-cmd-left">' +
+                      '<span class="ed-cmd-code">{{ item.code }}</span>' +
+                      '<div class="ed-cmd-text">' +
+                        '<div class="ed-cmd-title-line">' +
+                          '<span class="ed-cmd-title">{{ item.title }}</span>' +
+                          '<span v-if="item.viewId && item.viewId === currentView" class="ed-cmd-cur-tag">当前</span>' +
+                        '</div>' +
+                        '<div class="ed-cmd-desc">{{ item.desc }}</div>' +
+                      '</div>' +
+                    '</div>' +
+                    '<div class="ed-cmd-right">' +
+                      '<span v-if="idx === activeIdx" class="ed-cmd-enter-hint">↵ 打开</span>' +
+                      '<span class="ed-cmd-group">{{ item.group }}</span>' +
+                    '</div>' +
                   '</div>' +
-                  '<div v-if="!filteredCommands.length" class="ed-cmd-empty">未检索到匹配条目，可尝试输入「矩阵」「特征值」「错题」或「可视化」</div>' +
+                  '<div v-if="!filteredCommands.length" class="ed-cmd-empty">未检索到匹配条目，可尝试输入「矩阵」「特征值」「拓扑」「错题」或切换上方分类</div>' +
                 '</div>' +
-                '<div class="ed-cmd-foot"><span>↑↓ 移动 · Enter 打开 · Esc 返回</span><span>ZHIYAN · VUE 3</span></div>' +
+                '<div class="ed-cmd-foot">' +
+                  '<div class="ed-cmd-keys"><span><kbd>↑</kbd><kbd>↓</kbd> 选择</span><span><kbd>Tab</kbd> 切分类</span><span><kbd>↵</kbd> 执行</span><span><kbd>Esc</kbd> 关闭</span></div>' +
+                  '<span class="ed-cmd-brand">ZHIYAN COMMAND · VUE 3</span>' +
+                '</div>' +
               '</div>' +
             '</div>' +
           '</Transition>' +
