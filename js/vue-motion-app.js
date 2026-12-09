@@ -495,6 +495,24 @@
 
         function onPointerUp() { isDragging.value = false; }
 
+        var mobileWheelNodes = computed(function () {
+          var inOff = innerOffset.value;
+          return STAR_NODES.filter(function (n) { return n.orbit === 'inner'; }).map(function (n) {
+            var rad = ((n.baseAngle + inOff) * Math.PI) / 180;
+            var px = 50 + Math.cos(rad) * 32.5;
+            var py = 50 + Math.sin(rad) * 34.5;
+            return Object.assign({}, n, { px: px, py: py });
+          });
+        });
+
+        var mobileGridNodes = computed(function () {
+          var dom = activeDomain.value;
+          if (dom === 'all') {
+            return STAR_NODES.filter(function (n) { return n.orbit === 'outer'; });
+          }
+          return STAR_NODES.filter(function (n) { return n.domain === dom; });
+        });
+
         return {
           domains: STAR_DOMAINS,
           activeDomain: activeDomain,
@@ -505,6 +523,8 @@
           geom: geom,
           dynamicNodes: dynamicNodes,
           innerNodes: innerNodes,
+          mobileWheelNodes: mobileWheelNodes,
+          mobileGridNodes: mobileGridNodes,
           edges: edges,
           bezelTicks: bezelTicks,
           compassRays: compassRays,
@@ -574,12 +594,31 @@
             '</button>' +
           '</div>' +
 
-          '<!-- 移动端双列带框星阵降级 -->' +
-          '<div class="ed-star-mobile-grid">' +
-            '<button v-for="n in dynamicNodes" :key="\'m-\' + n.id" type="button" class="ed-star-mobile-btn" :class="\'is-\' + n.orbit" @click="enterStar(n)">' +
-              '<span class="ed-star-btn-glyph" aria-hidden="true">{{ n.orbit === "inner" ? "✦" : "✧" }}</span>' +
-              '<span class="ed-star-btn-body"><span class="ed-star-btn-name">{{ n.name }}</span><span class="ed-star-btn-meta">{{ n.code }} · {{ n.domainLabel }}</span></span>' +
-            '</button>' +
+          '<!-- 移动端：触控交互星盘（4 主星动态公转）+ 按星域筛选的带框双列网格 -->' +
+          '<div class="ed-star-mobile-wrap">' +
+            '<div class="ed-star-mobile-wheel" aria-label="移动端核心星状导航">' +
+              '<svg class="ed-star-mobile-svg" viewBox="0 0 320 240" aria-hidden="true">' +
+                '<ellipse cx="160" cy="120" rx="134" ry="96" fill="none" stroke="rgba(138,107,47,0.34)" stroke-dasharray="4 4" stroke-width="1" />' +
+                '<ellipse cx="160" cy="120" rx="104" ry="82" fill="none" stroke="rgba(22,50,79,0.22)" stroke-width="1" />' +
+                '<line x1="26" y1="120" x2="294" y2="120" stroke="rgba(22,50,79,0.08)" stroke-width="1" />' +
+                '<line x1="160" y1="24" x2="160" y2="216" stroke="rgba(22,50,79,0.08)" stroke-width="1" />' +
+                '<line v-for="mn in mobileWheelNodes" :key="\'ml-\' + mn.id" x1="160" y1="120" :x2="(mn.px * 3.2).toFixed(1)" :y2="(mn.py * 2.4).toFixed(1)" stroke="rgba(138,107,47,0.52)" stroke-width="1.2" />' +
+              '</svg>' +
+              '<button type="button" class="ed-star-mobile-center" @click="onCenterClick">' +
+                '<span class="ed-star-m-ctitle">{{ mode === "overlay" ? "首页" : "秩研" }}</span>' +
+                '<span class="ed-star-m-csub">CORE</span>' +
+              '</button>' +
+              '<button v-for="mn in mobileWheelNodes" :key="\'mw-\' + mn.id" type="button" class="ed-star-mobile-orb" :class="{ \'is-dimmed\': activeDomain !== \'all\' && mn.domain !== activeDomain }" :style="{ left: mn.px.toFixed(1) + \'%\', top: mn.py.toFixed(1) + \'%\' }" @click="enterStar(mn)">' +
+                '<span class="ed-star-m-glyph">✦</span>' +
+                '<span class="ed-star-m-name">{{ mn.name }}</span>' +
+              '</button>' +
+            '</div>' +
+            '<div class="ed-star-mobile-grid">' +
+              '<button v-for="n in mobileGridNodes" :key="\'m-\' + n.id" type="button" class="ed-star-mobile-btn" :class="\'is-\' + n.orbit" @click="enterStar(n)">' +
+                '<span class="ed-star-btn-glyph" aria-hidden="true">{{ n.orbit === "inner" ? "✦" : "✧" }}</span>' +
+                '<span class="ed-star-btn-body"><span class="ed-star-btn-name">{{ n.name }}</span><span class="ed-star-btn-meta">{{ n.code }} · {{ n.domainLabel }}</span></span>' +
+              '</button>' +
+            '</div>' +
           '</div>' +
 
           '<!-- 底部精简星表导览条（横跨底部，不压缩星盘全屏空间） -->' +
