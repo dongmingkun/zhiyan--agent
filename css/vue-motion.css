@@ -222,6 +222,58 @@ html[data-ed-palette="academic-paper"] {
   --shadow-xl: 0 16px 38px rgba(20, 25, 33, 0.09);
 }
 
+/* 统一将 4 套自主配色桥接到全站旧版令牌（高优先级覆盖 style-05-theme.css 的 [data-theme="dark"]） */
+html[data-ed-palette],
+html[data-ed-palette][data-theme="dark"],
+html[data-ed-palette][data-theme="light"] {
+  --primary: var(--ed-navy);
+  --primary-light: var(--ed-navy-tint);
+  --primary-dark: var(--ed-navy-dark);
+  --primary-gradient: linear-gradient(135deg, var(--ed-navy), var(--ed-brass));
+  --primary-glow: var(--ed-glow);
+  --accent: var(--ed-brass);
+  --accent-light: var(--ed-brass-tint);
+  --teal: var(--ed-pine);
+  --teal-light: var(--ed-pine-tint);
+  --rose: var(--ed-burgundy);
+  --rose-light: var(--ed-burgundy-tint);
+
+  --bg: var(--ed-paper);
+  --bg-grad: var(--ed-paper);
+  --bg-secondary: var(--ed-stock);
+  --bg-tertiary: var(--ed-wash);
+  --surface: var(--ed-sheet);
+  --surface-elevated: var(--ed-wash);
+  --formula-bg-color: var(--ed-sheet);
+
+  --border: var(--ed-rule);
+  --border-light: var(--ed-rule);
+  --border-strong: var(--ed-rule-strong);
+
+  --text: var(--ed-ink);
+  --text-secondary: var(--ed-ink-2);
+  --text-tertiary: var(--ed-ink-3);
+  --text-muted: var(--ed-ink-3);
+  --text-inverse: var(--ed-on-primary);
+
+  --hero-bg: var(--ed-sheet);
+  --hero-border: var(--ed-rule-strong);
+  --hero-glow: var(--ed-glow);
+  --hero-title: var(--ed-ink);
+  --hero-accent: var(--ed-navy);
+  --hero-sub: var(--ed-ink-2);
+  --hero-em: var(--ed-navy);
+  --hero-tagline: var(--ed-ink-3);
+  --accent-card-bg: var(--ed-sheet);
+  --accent-card-border: var(--ed-rule-strong);
+  --hl-card-bg: var(--ed-sheet);
+  --hl-card-border: var(--ed-rule-strong);
+}
+
+html[data-ed-palette="academic-paper"] {
+  --primary-gradient: #16324F;
+}
+
 /* ---------- 1. 基础画布背景与主题平滑过渡 ---------- */
 html,
 body {
@@ -1910,10 +1962,14 @@ body.logged-in.ed-star-nav-mode .sidebar {
   display: none !important;
 }
 
+/* 顶栏已完整承载星状导航/目录/配色/动效入口，统一隐藏旧书签浮条防止遮挡聊天发送键 */
+.ed-bookmark-bar {
+  display: none !important;
+}
+
 body.ed-star-nav-mode #sidebarToggle,
 body.ed-star-nav-mode #home-m-menu,
-body.ed-star-nav-mode .user-badge,
-body.ed-star-nav-mode .ed-bookmark-bar {
+body.ed-star-nav-mode .user-badge {
   display: none !important;
 }
 
@@ -3337,4 +3393,517 @@ html[data-ed-palette="academic-paper"] .home-hero.home-hero-v2 .home-hero-accent
 body.ed-motion-reduced .home-hero.home-hero-v2 .home-hero-accent,
 body.ed-motion-reduced .home-hero.home-hero-v2 .home-hero-badge::before {
   animation: none !important;
+}
+
+/* ============================================================================
+ * 17. 全站深色模式可读性与对比度彻底修复（覆盖 18 个子视图、侧边栏、聊天与弹窗）
+ *     彻底消除旧版硬编码白底白字 / 黑字黑底 / 隐形按钮问题
+ * ============================================================================ */
+
+/* ---- 17.1 侧边栏与悬浮菜单键（切换到「列表侧栏」模式时） ---- */
+html[data-theme="dark"] .sidebar-toggle,
+html[data-theme="dark"] body.mobile-mode .sidebar-toggle {
+  background: var(--ed-sheet) !important;
+  color: var(--ed-ink) !important;
+  border: 1px solid var(--ed-rule-strong) !important;
+  box-shadow: 0 4px 16px rgba(2, 8, 22, 0.45) !important;
+}
+
+html[data-theme="dark"] .sidebar-toggle:hover {
+  background: var(--ed-wash) !important;
+  border-color: var(--ed-navy) !important;
+  color: var(--ed-navy) !important;
+}
+
+html[data-theme="dark"] .sidebar .user-logout-btn,
+html[data-theme="dark"] body.mobile-mode .sidebar .user-logout-btn,
+html[data-theme="dark"] body.mobile-mode .app-container .sidebar .user-logout-btn {
+  background: var(--ed-paper) !important;
+  color: var(--ed-ink-2) !important;
+  border: 1px solid var(--ed-rule-strong) !important;
+}
+
+html[data-theme="dark"] .sidebar .user-logout-btn:hover {
+  background: var(--ed-navy-tint) !important;
+  color: var(--ed-navy) !important;
+  border-color: var(--ed-navy) !important;
+}
+
+html[data-theme="dark"] .sidebar-logo,
+html[data-theme="dark"] .sidebar-status {
+  background: transparent !important;
+  color: var(--ed-ink-2) !important;
+}
+
+html[data-theme="dark"] .sidebar .nav-item,
+html[data-theme="dark"] .sidebar .nav-group .nav-item > span:last-child,
+html[data-theme="dark"] .sidebar .nav-item.nav-home > span:last-child {
+  color: var(--ed-ink-2) !important;
+}
+
+html[data-theme="dark"] .sidebar .nav-item:hover > span:last-child,
+html[data-theme="dark"] .sidebar .nav-group .nav-item:hover > span:last-child,
+html[data-theme="dark"] .sidebar .nav-item.active > span:last-child,
+html[data-theme="dark"] .sidebar .nav-group .nav-item.active > span:last-child {
+  color: var(--ed-navy) !important;
+  filter: none !important;
+}
+
+html[data-theme="dark"] .sidebar .nav-group .nav-group-label {
+  color: var(--ed-ink-3) !important;
+}
+
+html[data-theme="dark"] .sidebar .nav-item .nav-icon,
+html[data-theme="dark"] .sidebar .nav-group .nav-sub .nav-item .nav-icon,
+html[data-theme="dark"] .sidebar .nav-item.nav-home .nav-icon {
+  color: var(--ed-ink-3) !important;
+}
+
+html[data-theme="dark"] .sidebar .nav-item.active .nav-icon,
+html[data-theme="dark"] .sidebar .nav-group .nav-sub .nav-item.active .nav-icon {
+  color: var(--ed-navy) !important;
+}
+
+html[data-theme="dark"] .theme-dropdown,
+html[data-theme="dark"] .theme-option {
+  background: var(--ed-sheet) !important;
+  color: var(--ed-ink) !important;
+  border-color: var(--ed-rule-strong) !important;
+}
+
+html[data-theme="dark"] .theme-option:hover {
+  background: var(--ed-wash) !important;
+}
+
+/* ---- 17.2 智能问答视图 (#view-chat)：彻底消除白底白字消息区与模式栏 ---- */
+html[data-theme="dark"] #view-chat,
+html[data-theme="dark"] #chat-messages,
+html[data-theme="dark"] body.mobile-mode #view-chat #chat-messages {
+  background: var(--ed-paper) !important;
+  color: var(--ed-ink) !important;
+}
+
+html[data-theme="dark"] #view-chat .page-header,
+html[data-theme="dark"] .page-header {
+  background: var(--ed-stock) !important;
+  border-bottom: 1px solid var(--ed-rule) !important;
+}
+
+html[data-theme="dark"] #view-chat .page-header p,
+html[data-theme="dark"] .page-header p,
+html[data-theme="dark"] .page-header-sub {
+  color: var(--ed-ink-2) !important;
+}
+
+html[data-theme="dark"] .page-header-text h1 {
+  color: var(--ed-ink) !important;
+}
+
+html[data-theme="dark"] .page-chip {
+  background: var(--ed-sheet) !important;
+  border-color: var(--ed-rule-strong) !important;
+  color: var(--ed-ink-2) !important;
+}
+
+html[data-theme="dark"] .page-chip:hover {
+  background: var(--ed-wash) !important;
+  color: var(--ed-navy) !important;
+  border-color: var(--ed-navy) !important;
+}
+
+html[data-theme="dark"] .page-chip-muted {
+  color: var(--ed-ink-3) !important;
+}
+
+html[data-theme="dark"] .back-home-bar,
+html[data-theme="dark"] body.mobile-mode .back-home-bar {
+  background: var(--ed-stock) !important;
+  border-bottom: 1px solid var(--ed-rule) !important;
+  color: var(--ed-ink) !important;
+}
+
+html[data-theme="dark"] .back-home-title,
+html[data-theme="dark"] body.mobile-mode .back-home-title {
+  color: var(--ed-ink) !important;
+}
+
+html[data-theme="dark"] .chat-new-session-btn {
+  background: var(--ed-navy) !important;
+  color: var(--ed-on-primary) !important;
+  border-color: var(--ed-navy) !important;
+}
+
+html[data-theme="dark"] .chat-personal-strip {
+  background: var(--ed-stock) !important;
+  border-color: var(--ed-rule) !important;
+  color: var(--ed-ink-2) !important;
+}
+
+html[data-theme="dark"] .bot-message .bot-bubble,
+html[data-theme="dark"] .bot-message .message-bubble,
+html[data-theme="dark"] body.mobile-mode #view-chat .bot-bubble {
+  background: var(--ed-sheet) !important;
+  border: 1px solid var(--ed-rule-strong) !important;
+  color: var(--ed-ink) !important;
+  box-shadow: var(--ed-shadow-card) !important;
+}
+
+html[data-theme="dark"] .bot-bubble p,
+html[data-theme="dark"] .bot-bubble li,
+html[data-theme="dark"] .bot-bubble span,
+html[data-theme="dark"] .bot-bubble td,
+html[data-theme="dark"] .bot-bubble th,
+html[data-theme="dark"] .bot-bubble h1,
+html[data-theme="dark"] .bot-bubble h2,
+html[data-theme="dark"] .bot-bubble h3,
+html[data-theme="dark"] .bot-bubble h4,
+html[data-theme="dark"] .bot-bubble .step-body {
+  color: var(--ed-ink) !important;
+}
+
+html[data-theme="dark"] .bot-bubble strong,
+html[data-theme="dark"] .bot-bubble b,
+html[data-theme="dark"] .bot-bubble .step-head,
+html[data-theme="dark"] .bot-bubble a {
+  color: var(--ed-navy) !important;
+}
+
+html[data-theme="dark"] .bot-bubble .step-block {
+  background: var(--ed-navy-tint) !important;
+  border-left-color: var(--ed-navy) !important;
+}
+
+html[data-theme="dark"] .bot-bubble .ai-gen-tag {
+  background: var(--ed-paper) !important;
+  border-color: var(--ed-rule-strong) !important;
+  color: var(--ed-ink-3) !important;
+}
+
+html[data-theme="dark"] .bot-message .bot-avatar,
+html[data-theme="dark"] .message-avatar.bot-avatar {
+  background: linear-gradient(135deg, var(--ed-navy), var(--ed-brass)) !important;
+  color: var(--ed-on-primary) !important;
+}
+
+html[data-theme="dark"] .user-message .user-bubble,
+html[data-theme="dark"] .user-message .message-bubble,
+html[data-theme="dark"] body.mobile-mode #view-chat .user-message .message-bubble.user-bubble,
+html[data-theme="dark"] body.mobile-mode #view-chat .user-bubble {
+  background: linear-gradient(135deg, var(--ed-navy), var(--ed-navy-dark)) !important;
+  color: var(--ed-on-primary) !important;
+  border: 1px solid var(--ed-navy) !important;
+}
+
+html[data-theme="dark"] .user-message .user-bubble *,
+html[data-theme="dark"] .user-message .message-bubble * {
+  color: var(--ed-on-primary) !important;
+}
+
+html[data-theme="dark"] .user-message .user-avatar,
+html[data-theme="dark"] .message-avatar.user-avatar {
+  background: var(--ed-wash) !important;
+  border: 1px solid var(--ed-navy) !important;
+  color: var(--ed-navy) !important;
+}
+
+html[data-theme="dark"] .ai-disclaimer {
+  background: var(--ed-burgundy-tint) !important;
+  border-color: var(--ed-rule-strong) !important;
+  border-left-color: var(--ed-burgundy) !important;
+  color: var(--ed-ink) !important;
+}
+
+/* 教学模式栏与按钮 */
+html[data-theme="dark"] .chat-mode-bar,
+html[data-theme="dark"] body.mobile-mode #view-chat .chat-mode-bar {
+  background: var(--ed-stock) !important;
+  border-top: 1px solid var(--ed-rule) !important;
+  border-bottom: 1px solid var(--ed-rule) !important;
+  color: var(--ed-ink-2) !important;
+}
+
+html[data-theme="dark"] .chat-mode-label {
+  color: var(--ed-ink-2) !important;
+}
+
+html[data-theme="dark"] .chat-mode-btn {
+  background: var(--ed-sheet) !important;
+  border: 1px solid var(--ed-rule-strong) !important;
+  color: var(--ed-ink-2) !important;
+}
+
+html[data-theme="dark"] .chat-mode-btn:hover {
+  background: var(--ed-wash) !important;
+  border-color: var(--ed-navy) !important;
+  color: var(--ed-navy) !important;
+}
+
+html[data-theme="dark"] .chat-mode-btn.active,
+html[data-theme="dark"] body.mobile-mode #view-chat .chat-mode-btn.active {
+  background: var(--ed-navy) !important;
+  border-color: var(--ed-navy) !important;
+  color: var(--ed-on-primary) !important;
+  box-shadow: 0 0 12px var(--ed-glow) !important;
+}
+
+html[data-theme="dark"] .chat-vision-bar,
+html[data-theme="dark"] .chat-input-area,
+html[data-theme="dark"] .chat-input-tips {
+  background: var(--ed-stock) !important;
+  border-color: var(--ed-rule) !important;
+  color: var(--ed-ink-2) !important;
+}
+
+html[data-theme="dark"] .chat-input-box,
+html[data-theme="dark"] #chat-input,
+html[data-theme="dark"] .chat-input-tool-btn,
+html[data-theme="dark"] .chat-attachment-item {
+  background: var(--ed-paper) !important;
+  border-color: var(--ed-rule-strong) !important;
+  color: var(--ed-ink) !important;
+}
+
+html[data-theme="dark"] #chat-input::placeholder {
+  color: var(--ed-ink-3) !important;
+}
+
+html[data-theme="dark"] .chat-m-header,
+html[data-theme="dark"] body.mobile-mode #view-chat .chat-m-header {
+  background: var(--ed-stock) !important;
+  border-bottom: 1px solid var(--ed-rule) !important;
+  color: var(--ed-ink) !important;
+}
+
+html[data-theme="dark"] body.mobile-mode #view-chat .chat-m-menu,
+html[data-theme="dark"] body.mobile-mode #view-chat .chat-m-voice,
+html[data-theme="dark"] body.mobile-mode #view-chat .chat-m-clear {
+  background: var(--ed-sheet) !important;
+  color: var(--ed-ink-2) !important;
+  border-color: var(--ed-rule-strong) !important;
+}
+
+/* 流式结构化回答卡片 & RAG 溯源浮层 */
+html[data-theme="dark"] .stream-module-card,
+html[data-theme="dark"] .stream-module-formula,
+html[data-theme="dark"] .stream-module-extra,
+html[data-theme="dark"] .stream-module-default,
+html[data-theme="dark"] .stream-extra-folder,
+html[data-theme="dark"] .stream-meta-folder > summary,
+html[data-theme="dark"] .stream-extra-body .stream-meta-folder,
+html[data-theme="dark"] .stream-toc,
+html[data-theme="dark"] .stream-toc-head,
+html[data-theme="dark"] .rag-pop,
+html[data-theme="dark"] .rag-pop-head {
+  background: var(--ed-paper) !important;
+  border-color: var(--ed-rule-strong) !important;
+  color: var(--ed-ink) !important;
+}
+
+html[data-theme="dark"] .stream-module-card .stream-module-title,
+html[data-theme="dark"] .stream-toc-item,
+html[data-theme="dark"] .rag-pop-item,
+html[data-theme="dark"] .rag-pop-section {
+  color: var(--ed-ink) !important;
+}
+
+html[data-theme="dark"] .stream-toc-item:hover,
+html[data-theme="dark"] .stream-toc-item.active,
+html[data-theme="dark"] .sm-item:hover,
+html[data-theme="dark"] .rag-pop-item:hover {
+  background: var(--ed-wash) !important;
+  color: var(--ed-navy) !important;
+}
+
+/* ---- 17.3 全站表单控件、可验证引擎、智能工作流、学习画像、知识体系、错题本与弹窗 ---- */
+html[data-theme="dark"] .view-panel input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html[data-theme="dark"] .view-panel textarea,
+html[data-theme="dark"] .view-panel select {
+  background: var(--ed-paper) !important;
+  color: var(--ed-ink) !important;
+  border-color: var(--ed-rule-strong) !important;
+}
+
+html[data-theme="dark"] .view-panel input::placeholder,
+html[data-theme="dark"] .view-panel textarea::placeholder {
+  color: var(--ed-ink-3) !important;
+}
+
+/* 可验证计算引擎 (#view-engine) */
+html[data-theme="dark"] #view-engine .engine-hero,
+html[data-theme="dark"] #view-engine .engine-card,
+html[data-theme="dark"] #view-engine #eng-task,
+html[data-theme="dark"] #view-engine .engine-preset,
+html[data-theme="dark"] #view-engine .eng-box {
+  background: var(--ed-sheet) !important;
+  border-color: var(--ed-rule-strong) !important;
+  color: var(--ed-ink) !important;
+}
+
+html[data-theme="dark"] #view-engine .engine-hero-title,
+html[data-theme="dark"] #view-engine .eng-step-title,
+html[data-theme="dark"] #view-engine .eng-box-title,
+html[data-theme="dark"] #view-engine .eng-num,
+html[data-theme="dark"] #view-engine .eng-code-result pre {
+  color: var(--ed-ink) !important;
+}
+
+html[data-theme="dark"] #view-engine .engine-hero-desc {
+  color: var(--ed-ink-2) !important;
+}
+
+/* 智能工作流 (#view-workflow) */
+html[data-theme="dark"] #view-workflow .workflow-hero,
+html[data-theme="dark"] #view-workflow .workflow-hero-icon,
+html[data-theme="dark"] #view-workflow .workflow-card,
+html[data-theme="dark"] #view-workflow .wf-image-btn,
+html[data-theme="dark"] #view-workflow .wf-quiz-item,
+html[data-theme="dark"] #view-workflow .wf-opt,
+html[data-theme="dark"] #view-workflow .wf-reveal,
+html[data-theme="dark"] #view-workflow .wf-plan,
+html[data-theme="dark"] #view-workflow .wf-steps,
+html[data-theme="dark"] #view-workflow .wf-diag-mis,
+html[data-theme="dark"] #view-workflow .wf-upload-wrap,
+html[data-theme="dark"] #view-workflow .wf-upload-preview,
+html[data-theme="dark"] #view-workflow .wf-val,
+html[data-theme="dark"] #view-workflow .wf-loading {
+  background: var(--ed-sheet) !important;
+  border-color: var(--ed-rule-strong) !important;
+  color: var(--ed-ink) !important;
+}
+
+html[data-theme="dark"] #view-workflow .workflow-card-head h3,
+html[data-theme="dark"] #view-workflow .wf-quiz-q {
+  color: var(--ed-ink) !important;
+}
+
+html[data-theme="dark"] #view-workflow .workflow-btn {
+  background: var(--ed-navy) !important;
+  color: var(--ed-on-primary) !important;
+  border-color: var(--ed-navy) !important;
+}
+
+html[data-theme="dark"] #view-workflow #wf-card-quiz::before,
+html[data-theme="dark"] #view-workflow #wf-card-diagnose::before,
+html[data-theme="dark"] #view-workflow #wf-card-vision::before,
+html[data-theme="dark"] #view-workflow .workflow-icon {
+  background: linear-gradient(135deg, var(--ed-navy), var(--ed-brass)) !important;
+  color: var(--ed-on-primary) !important;
+}
+
+/* 学习画像 (#view-student) */
+html[data-theme="dark"] .stu-card,
+html[data-theme="dark"] .stu-card-top,
+html[data-theme="dark"] .stu-kpi-card,
+html[data-theme="dark"] .stu-path-item,
+html[data-theme="dark"] .stu-qmap-node,
+html[data-theme="dark"] .stu-qmap-group-head,
+html[data-theme="dark"] .stu-qmap-group-body,
+html[data-theme="dark"] .stu-mentor-card,
+html[data-theme="dark"] .stu-mentor-tip,
+html[data-theme="dark"] .stu-mentor-reason,
+html[data-theme="dark"] .stu-fs-tab.active,
+html[data-theme="dark"] .stu-hm-gray,
+html[data-theme="dark"] .stu-kpi-bar,
+html[data-theme="dark"] .stu-pq-progress,
+html[data-theme="dark"] .stu-week-dot,
+html[data-theme="dark"] .latex-raw {
+  background: var(--ed-sheet) !important;
+  border-color: var(--ed-rule-strong) !important;
+  color: var(--ed-ink) !important;
+}
+
+html[data-theme="dark"] .stu-qmap-kp,
+html[data-theme="dark"] .stu-qmap-group-title,
+html[data-theme="dark"] .stu-mentor-title {
+  color: var(--ed-ink) !important;
+}
+
+/* 知识体系、教学资源、错题本、复习计划、测试中心与可视化 */
+html[data-theme="dark"] body.mobile-mode .kb-section-card,
+html[data-theme="dark"] body.mobile-mode .kb-step-card,
+html[data-theme="dark"] body.mobile-mode .knowledge-detail-close,
+html[data-theme="dark"] .ks-formula-item,
+html[data-theme="dark"] .ks-example,
+html[data-theme="dark"] .snotes-formula-list li,
+html[data-theme="dark"] .snotes-example,
+html[data-theme="dark"] .resources-abstract,
+html[data-theme="dark"] .resources-tag,
+html[data-theme="dark"] .resources-foot,
+html[data-theme="dark"] .exam-papers-block,
+html[data-theme="dark"] .exam-papers-group,
+html[data-theme="dark"] .exam-papers-file,
+html[data-theme="dark"] .external-papers-cta,
+html[data-theme="dark"] .ms-redo-bar,
+html[data-theme="dark"] .ms-tag,
+html[data-theme="dark"] .ms-tag.gray,
+html[data-theme="dark"] .ms-graph-tip,
+html[data-theme="dark"] .ms-graph-card,
+html[data-theme="dark"] .ms-gi-chip,
+html[data-theme="dark"] .ms-rec-pre,
+html[data-theme="dark"] .rv-tag,
+html[data-theme="dark"] .rv-tag.gray,
+html[data-theme="dark"] .rv-footnote,
+html[data-theme="dark"] .home-app-card,
+html[data-theme="dark"] .hac-tag,
+html[data-theme="dark"] .hac-btn.ghost,
+html[data-theme="dark"] .viz-controls button {
+  background: var(--ed-sheet) !important;
+  border-color: var(--ed-rule-strong) !important;
+  color: var(--ed-ink) !important;
+}
+
+html[data-theme="dark"] .ep-file-name,
+html[data-theme="dark"] .latex-fallback-matrix .bracket-l,
+html[data-theme="dark"] .latex-fallback-matrix .bracket-r {
+  color: var(--ed-ink) !important;
+}
+
+html[data-theme="dark"] .qm-badge {
+  background: var(--ed-navy-tint) !important;
+  color: var(--ed-navy) !important;
+  border-color: var(--ed-rule-strong) !important;
+}
+
+/* 登录、个人设置与资源弹窗 */
+html[data-theme="dark"] .ds-login-card,
+html[data-theme="dark"] .personal-modal,
+html[data-theme="dark"] .hac-modal-card,
+html[data-theme="dark"] .textbook-page-container {
+  background: var(--ed-sheet) !important;
+  border: 1px solid var(--ed-rule-strong) !important;
+  color: var(--ed-ink) !important;
+}
+
+html[data-theme="dark"] .ds-login-card .auth-tabs,
+html[data-theme="dark"] .login-input-wrap,
+html[data-theme="dark"] .bind-form input,
+html[data-theme="dark"] .personal-select,
+html[data-theme="dark"] .personal-weak-item,
+html[data-theme="dark"] .personal-modal-btn,
+html[data-theme="dark"] .personal-modal-close,
+html[data-theme="dark"] .login-back-btn,
+html[data-theme="dark"] .hac-modal-close,
+html[data-theme="dark"] .textbook-modal-close {
+  background: var(--ed-paper) !important;
+  border-color: var(--ed-rule-strong) !important;
+  color: var(--ed-ink) !important;
+}
+
+html[data-theme="dark"] .auth-tab.active,
+html[data-theme="dark"] .personal-modal-btn.primary {
+  background: var(--ed-navy) !important;
+  color: var(--ed-on-primary) !important;
+  border-color: var(--ed-navy) !important;
+}
+
+html[data-theme="dark"] .login-input-wrap input,
+html[data-theme="dark"] .forgot-title,
+html[data-theme="dark"] .personal-modal-head h2,
+html[data-theme="dark"] .personal-field-label,
+html[data-theme="dark"] .hac-modal-body {
+  color: var(--ed-ink) !important;
+}
+
+html[data-theme="dark"] .personal-modal-head p {
+  color: var(--ed-ink-2) !important;
 }
