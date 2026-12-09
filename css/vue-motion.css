@@ -7162,3 +7162,41 @@ html[data-ed-palette="academic-paper"] .ed-cmd-row.is-active .ed-cmd-code {
   color: var(--ed-navy);
   opacity: 0.82;
 }
+
+/* ============================================================================
+ * 24. 列表侧栏强制展开修复（兼容游客态、历史 sidebar-hidden 态与 <=900px 窄屏）
+ * ============================================================================ */
+body.ed-sidebar-force-open .sidebar,
+body.ed-sidebar-force-open #app-container .sidebar,
+body.ed-sidebar-force-open .app-container .sidebar,
+body.ed-sidebar-force-open .app-container.sidebar-hidden .sidebar {
+  display: flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+@media (min-width: 901px) {
+  body.ed-sidebar-force-open:not(.mobile-mode) .sidebar,
+  body.ed-sidebar-force-open:not(.mobile-mode) #app-container .sidebar {
+    position: relative !important;
+    transform: none !important;
+    width: 248px !important;
+    min-width: 248px !important;
+    flex-shrink: 0 !important;
+  }
+}
+
+@media (max-width: 900px) {
+  body.ed-sidebar-force-open .sidebar,
+  body.ed-sidebar-force-open #app-container .sidebar {
+    transform: translateX(0) !important;
+    z-index: 9700 !important;
+  }
+}
+
+.ed-tb-btn.is-active {
+  border-color: var(--ed-navy) !important;
+  background: var(--ed-navy-tint) !important;
+  color: var(--ed-navy) !important;
+  box-shadow: 0 0 12px var(--ed-glow) !important;
+}

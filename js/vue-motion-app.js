@@ -1028,7 +1028,7 @@
               '</Transition>' +
             '</div>' +
             '<button type="button" class="ed-tb-btn ed-topbar-hide-sm" @click="openCmd" title="快速检索目录 (Ctrl+K)">目录 ⌘K</button>' +
-            '<button type="button" class="ed-tb-btn ed-topbar-hide-sm" @click="toggleSidebarMode" :title="starNavMode ? \'切换为传统列表侧栏\' : \'切换为星状导航全宽画布\'">{{ starNavMode ? "列表侧栏" : "星状全宽" }}</button>' +
+            '<button type="button" class="ed-tb-btn ed-topbar-hide-sm" :class="{ \'is-active\': !starNavMode }" @click="toggleSidebarMode" :title="starNavMode ? \'展开左侧列表导航栏\' : \'收起侧栏切回全屏星状画布\'">{{ starNavMode ? "☰ 列表侧栏" : "✦ 星状全宽" }}</button>' +
             '<div v-if="user" class="ed-tb-user">' +
               '<span class="ed-tb-avatar">{{ (user.avatar || user.nickname || user.username || "学").slice(0, 1) }}</span>' +
               '<span class="ed-topbar-hide-sm">{{ user.nickname || user.username }}</span>' +
@@ -3490,7 +3490,24 @@
     // 默认开启「动态星状功能导航模式」（取代传统左侧竖栏）；可一键切换回列表侧栏
     var starNavMode = Vue.ref(savedNav !== 'sidebar');
     function applyNavMode(isStar) {
-      document.body.classList.toggle('ed-star-nav-mode', !!isStar);
+      var isStarBool = !!isStar;
+      document.body.classList.toggle('ed-star-nav-mode', isStarBool);
+      document.body.classList.toggle('ed-sidebar-force-open', !isStarBool);
+      var appC = document.getElementById('app-container') || document.querySelector('.app-container');
+      if (!isStarBool) {
+        if (appC) appC.classList.remove('sidebar-hidden');
+        document.body.classList.remove('sidebar-hidden');
+        if (window.innerWidth <= 900 || document.body.classList.contains('mobile-mode')) {
+          if (appC) appC.classList.add('sidebar-open');
+          document.body.classList.add('sidebar-open');
+        }
+      } else {
+        if (appC) appC.classList.remove('sidebar-open');
+        document.body.classList.remove('sidebar-open');
+      }
+      setTimeout(function () {
+        try { window.dispatchEvent(new Event('resize')); } catch (e) {}
+      }, 45);
     }
     applyNavMode(starNavMode.value);
 
