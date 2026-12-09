@@ -303,7 +303,9 @@ body {
 /* 去除左下角主题圆点亮紫色，统一学术深蓝 */
 .theme-switcher .theme-dot,
 .theme-btn .theme-dot,
-.sidebar-footer .theme-dot {
+.sidebar-footer .theme-dot,
+#theme-current-dot,
+.theme-current-dot {
   background: var(--ed-navy) !important;
 }
 
