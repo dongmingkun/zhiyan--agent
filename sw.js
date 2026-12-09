@@ -1,17 +1,17 @@
-/**
- * 秩研 Agent · PWA Service Worker v=20260908b
- * ─────────────────────────────────────────
- * 策略（v=20260903q）：
- *  - index.html / 导航请求：network-first —— 先取网络最新页面壳，成功则更新缓存，失败才回退缓存，
- *    确保用户永远拿到最新页面（根治旧 shell 按钮未绑事件的缓存问题）。
- *  - 静态资源（js/css 带 ?v= 戳）：cache-first —— 命中缓存直接用，未命中再走网络并回填缓存；
- *    版本戳变更后 URL 变化 → 自动取新文件，不污染旧缓存。
- *  - API / 上传 / 跨域请求：永不缓存，直接走网络。
+﻿/**
+ * 绉╃爺 Agent 路 PWA Service Worker v=20260908b
+ * 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
+ * 绛栫暐锛坴=20260903q锛夛細
+ *  - index.html / 瀵艰埅璇锋眰锛歯etwork-first 鈥斺€?鍏堝彇缃戠粶鏈€鏂伴〉闈㈠３锛屾垚鍔熷垯鏇存柊缂撳瓨锛屽け璐ユ墠鍥為€€缂撳瓨锛?
+ *    纭繚鐢ㄦ埛姘歌繙鎷垮埌鏈€鏂伴〉闈紙鏍规不鏃?shell 鎸夐挳鏈粦浜嬩欢鐨勭紦瀛橀棶棰橈級銆?
+ *  - 闈欐€佽祫婧愶紙js/css 甯??v= 鎴筹級锛歝ache-first 鈥斺€?鍛戒腑缂撳瓨鐩存帴鐢紝鏈懡涓啀璧扮綉缁滃苟鍥炲～缂撳瓨锛?
+ *    鐗堟湰鎴冲彉鏇村悗 URL 鍙樺寲 鈫?鑷姩鍙栨柊鏂囦欢锛屼笉姹℃煋鏃х紦瀛樸€?
+ *  - API / 涓婁紶 / 璺ㄥ煙璇锋眰锛氭案涓嶇紦瀛橈紝鐩存帴璧扮綉缁溿€?
  */
-const CACHE_NAME = 'zhiyan-agent-v20261209-star4';
+const CACHE_NAME = 'zhiyan-agent-v20261209-star5';
 const PRECACHE_URLS = ['./', 'manifest.json', 'assets/icons/icon-192.png', 'assets/icons/icon-512.png'];
 
-// 解析 ?v= 版本戳为可比较的序号（如 20260911-clean3 → [20260911, 3]）；无版本戳返回 null
+// 瑙ｆ瀽 ?v= 鐗堟湰鎴充负鍙瘮杈冪殑搴忓彿锛堝 20260911-clean3 鈫?[20260911, 3]锛夛紱鏃犵増鏈埑杩斿洖 null
 function versionRank(search) {
   const v = String(search || '').replace(/^\?/, '').replace(/^v=/, '');
   const m = v.match(/^(\d+)(?:-clean(\d+))?/);
@@ -32,15 +32,15 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(keys.filter((k) => k.startsWith('zhiyan-agent-') && k !== CACHE_NAME).map((k) => caches.delete(k))))
-      // v=20260909k 增量修复:旧版本缓存了 app.v3.19.js (无 renderLatexInElement 调用),
-      // 导致用户即使 reload 后仍命中旧 cache 条目无法升级。激活时主动清理旧主应用脚本
-      // (app.v3.19.js 及拆分后的 js/app-*.js) 的所有 ?v=* 旧缓存,确保下次 fetch 走网络拿新版。
+      // v=20260909k 澧為噺淇:鏃х増鏈紦瀛樹簡 app.v3.19.js (鏃?renderLatexInElement 璋冪敤),
+      // 瀵艰嚧鐢ㄦ埛鍗充娇 reload 鍚庝粛鍛戒腑鏃?cache 鏉＄洰鏃犳硶鍗囩骇銆傛縺娲绘椂涓诲姩娓呯悊鏃т富搴旂敤鑴氭湰
+      // (app.v3.19.js 鍙婃媶鍒嗗悗鐨?js/app-*.js) 鐨勬墍鏈??v=* 鏃х紦瀛?纭繚涓嬫 fetch 璧扮綉缁滄嬁鏂扮増銆?
       .then(async () => {
         const cache = await caches.open(CACHE_NAME);
         const keys = await cache.keys();
-        // (1) 历史遗留：旧主应用脚本（无版本戳/旧戳）一律清掉，保证下次 fetch 走网络拿新版
+        // (1) 鍘嗗彶閬楃暀锛氭棫涓诲簲鐢ㄨ剼鏈紙鏃犵増鏈埑/鏃ф埑锛変竴寰嬫竻鎺夛紝淇濊瘉涓嬫 fetch 璧扮綉缁滄嬁鏂扮増
         const stale = new Set(keys.filter((r) => r.url.includes('/js/app.v3.19.js') || /\/js\/app-\d+.*\.js/.test(r.url) || r.url.includes('/js/config.js') || r.url.includes('/js/pages-shim.js')));
-        // (2) 通用规则：凡同路径但 search（版本戳）不同的缓存条目，只保留版本戳最新的一条，其余旧条目删除
+        // (2) 閫氱敤瑙勫垯锛氬嚒鍚岃矾寰勪絾 search锛堢増鏈埑锛変笉鍚岀殑缂撳瓨鏉＄洰锛屽彧淇濈暀鐗堟湰鎴虫渶鏂扮殑涓€鏉★紝鍏朵綑鏃ф潯鐩垹闄?
         const byPath = new Map();
         keys.forEach((r) => {
           const u = new URL(r.url);
@@ -51,7 +51,7 @@ self.addEventListener('activate', (event) => {
         byPath.forEach((list) => {
           if (list.length < 2) return;
           const ranked = list.filter((x) => x.rank);
-          if (ranked.length === 0) return;   // 都没有版本戳：无法判断新旧，保持原样
+          if (ranked.length === 0) return;   // 閮芥病鏈夌増鏈埑锛氭棤娉曞垽鏂柊鏃э紝淇濇寔鍘熸牱
           ranked.sort((a, b) => (b.rank[0] - a.rank[0]) || (b.rank[1] - a.rank[1]));
           const keep = ranked[0].req;
           list.forEach((x) => { if (x.req !== keep) stale.add(x.req); });
@@ -66,7 +66,7 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  // 仅缓存同源 GET；API / 上传 / 静态 PDF 走网络
+  // 浠呯紦瀛樺悓婧?GET锛汚PI / 涓婁紶 / 闈欐€?PDF 璧扮綉缁?
   if (url.origin !== self.location.origin) return;
   if (url.pathname.indexOf('/api/') !== -1) return;
   if (url.pathname.indexOf('/uploads/') !== -1) return;
@@ -74,7 +74,7 @@ self.addEventListener('fetch', (event) => {
   const isNav = req.mode === 'navigate' || url.pathname === '/' || url.pathname === '/index.html';
 
   if (isNav) {
-    // network-first：导航请求（页面壳）先走网络，失败回退缓存
+    // network-first锛氬鑸姹傦紙椤甸潰澹筹級鍏堣蛋缃戠粶锛屽け璐ュ洖閫€缂撳瓨
     event.respondWith(
       fetch(req)
         .then((res) => {
@@ -89,7 +89,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // cache-first：静态资源（js/css 带 ?v= 戳）先查缓存，未命中再走网络并回填
+  // cache-first锛氶潤鎬佽祫婧愶紙js/css 甯??v= 鎴筹級鍏堟煡缂撳瓨锛屾湭鍛戒腑鍐嶈蛋缃戠粶骞跺洖濉?
   event.respondWith(
     caches.match(req).then((hit) => {
       if (hit) return hit;
