@@ -48,7 +48,7 @@
   <link rel="stylesheet" href="/lib/katex/katex.min.css">
   <link rel="stylesheet" href="css/ui-polish.css?v=20260911-clean3">
   <!-- 学术期刊暖纸墨印设计系统 + Vue 3 动态层（本地零构建） -->
-  <link rel="stylesheet" href="css/vue-motion.css?v=20261209-tech2">
+  <link rel="stylesheet" href="css/vue-motion.css?v=20261209-brand1">
   <script defer src="/lib/katex/katex.min.js"></script>
   <script defer src="/lib/katex/auto-render.min.js"></script>
   <!-- ECharts 图表（学习画像雷达图等，已本地化） -->
@@ -2788,7 +2788,7 @@ window.AppLayoutDebug = (function () {
 <script src="js/social.js?v=20260910-clean1"></script>
 <!-- <svg class="ic-inline" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><use href="#ic-scroll"/></svg> 线性代数公式背景装饰 v=20260885:边界保护,公式按中心点定位,远离左右边界 15% 安全区,去掉 max-width 强制裁剪 -->
 <script defer src="js/floating-formulas.js?v=20260910-clean1"></script>
-<script defer src="js/vue-motion-app.js?v=20261209-tech2"></script></script>
+<script defer src="js/vue-motion-app.js?v=20261209-brand1"></script></script>
 
 <!-- ============ 移动端底部标签栏（桌面端隐藏） ============ -->
 <nav class="bottom-nav" id="bottom-nav" aria-label="移动端导航">
@@ -2924,7 +2924,7 @@ window.AppLayoutDebug = (function () {
     // 1) 注册 Service Worker（仅 https 环境；失败静默，不影响主功能）
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
       window.addEventListener('load', function () {
-        navigator.serviceWorker.register('/sw.js?v=20261209-tech2').catch(function () {});
+        navigator.serviceWorker.register('/sw.js?v=20261209-brand1').catch(function () {});
       });
     }
 
