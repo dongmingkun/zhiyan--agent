@@ -1,308 +1,65 @@
 /**
- * 秩研 Agent · Vue 3 动态前端与交互动效层 (js/vue-motion-app.js)
+ * 秩研 Agent · Vue 3 学术期刊动态交互层 (js/vue-motion-app.js)
  *
- * 架构说明：
- * - 基于本地零构建 Vue 3 (lib/vue/vue.global.prod.js) 渐进式集成，100% 保留原有 20 个业务视图。
- * - 提供四个核心 Vue 3 响应式模块：
- *   1. 动态流光网格 + 交互式线性代数向量场背景画布（跟随鼠标偏转）
- *   2. 首页 Vue 3 交互式 2×2 线性变换动态实验室（实时矩阵网格形变、特征方向、行列式面积可视化与连续插值动画）
- *   3. 全局 Vue 3 悬浮状态坞 + Ctrl+K 快捷命令面板（<Transition> 模糊搜索全站视图/题型/主题）+ 动态通知栈（<TransitionGroup>）
- *   4. 全局动效编排器（视图切换弹性过渡、顶部流光进度条、滚动交错入场、卡片 3D 悬浮倾斜与按钮涟漪）
+ * 风格：Editorial Paper & Ink（暖纸墨印 · 可交互的精装数学教材）
+ * 模块：
+ * 1. 首页工程制图坐标辅助线层（低饱和度阻尼跟随，零光球、零噪点）
+ * 2. Vue 3 交互式学术图版：二维线性变换、特征不变方向与行列式面积实验
+ * 3. Vue 3 极简书签索引栏、Ctrl+K 学术目录检索面板（<Transition>）与铅字墨条提示栈（<TransitionGroup>）
+ * 4. 纸面切页与章节渐显编排器（挂接 App.switchView）
  */
 (function () {
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
 
   var VIEW_META = [
-    { id: 'home', title: '首页总览', desc: '英雄区、交互矩阵实验室与学习建议', icon: '🏠', group: '导航' },
-    { id: 'chat', title: '智能问答助教', desc: '分步推导、公式核验与对话式学习', icon: '💬', group: '学习' },
-    { id: 'knowledge', title: '知识体系', desc: '对齐同济版《线性代数》全章节精讲', icon: '📘', group: '学习' },
-    { id: 'topology', title: '知识点拓扑图谱', desc: 'ECharts 前置依赖与知识网络图谱', icon: '🕸️', group: '学习' },
-    { id: 'resources', title: '教学资源', desc: '自编样卷、讲义与拓展资料', icon: '📂', group: '学习' },
-    { id: 'tools', title: '计算工具', desc: '矩阵求逆、行列式、秩与方程组求解', icon: '🧮', group: '计算' },
-    { id: 'visualizer', title: '几何可视化', desc: '2D/3D 线性变换与特征向量动画演示', icon: '📐', group: '计算' },
-    { id: 'engine', title: '可验证计算引擎', desc: '符号 + 数值双引擎交叉校验', icon: '✅', group: '计算' },
-    { id: 'workflow', title: '智能工作流', desc: '拍图解题、错题诊断与变式出题', icon: '⚡', group: '计算' },
-    { id: 'quiz', title: '测试中心', desc: '章节测验与综合能力评测', icon: '📝', group: '巩固' },
-    { id: 'practice', title: '练习题库', desc: '按知识点定向刷题与即时反馈', icon: '🎯', group: '巩固' },
-    { id: 'mistakes', title: '错题本', desc: '错题归因、消灭率统计与薄弱链路', icon: '📌', group: '巩固' },
-    { id: 'review', title: '每日复习', desc: '艾宾浩斯间隔重复复习计划', icon: '⏰', group: '巩固' },
-    { id: 'student', title: '学习画像', desc: '八维能力雷达与知识点掌握热力图', icon: '📊', group: '成长' },
-    { id: 'history', title: '问答历史', desc: '按会话回溯历次推导与收藏记录', icon: '🕘', group: '成长' },
-    { id: 'friends', title: '学习社区', desc: '好友交流、学习小组与动态广场', icon: '👥', group: '成长' },
-    { id: 'effects', title: '效果演示', desc: '典型案例与可验证求解全流程展示', icon: '✨', group: '导航' }
+    { code: '§01', id: 'home', title: '首页总览', desc: '导言刊头、二维线性变换图版与学习建议', group: '目录' },
+    { code: '§02', id: 'chat', title: '智能问答助教', desc: '分步推导、依据溯源与对话式答疑', group: '学习' },
+    { code: '§03', id: 'knowledge', title: '知识体系', desc: '对齐同济版《线性代数》六章核心定义与定理', group: '学习' },
+    { code: '§04', id: 'topology', title: '知识点拓扑图谱', desc: '概念前置依赖网络与知识链路图', group: '学习' },
+    { code: '§05', id: 'resources', title: '教学资源', desc: '自编样卷、讲义摘要与参考材料', group: '学习' },
+    { code: '§06', id: 'tools', title: '计算工具', desc: '行列式、逆矩阵、矩阵的秩与线性方程组求解', group: '计算' },
+    { code: '§07', id: 'visualizer', title: '几何可视化', desc: '2D/3D 空间线性变换与特征向量动态演示', group: '计算' },
+    { code: '§08', id: 'engine', title: '可验证计算引擎', desc: 'SymPy 符号解与 NumPy 数值解交叉校验', group: '计算' },
+    { code: '§09', id: 'workflow', title: '智能工作流', desc: '识图解题、步骤诊断与变式巩固', group: '计算' },
+    { code: '§10', id: 'quiz', title: '测试中心', desc: '分章节测验与综合测评', group: '巩固' },
+    { code: '§11', id: 'practice', title: '练习题库', desc: '按知识点专项练习与解析核对', group: '巩固' },
+    { code: '§12', id: 'mistakes', title: '错题本', desc: '错题归因、消灭率追踪与薄弱前置链', group: '巩固' },
+    { code: '§13', id: 'review', title: '每日复习', desc: '间隔重复复习计划与遗忘曲线提醒', group: '巩固' },
+    { code: '§14', id: 'student', title: '学习画像', desc: '多维能力雷达与知识点掌握热力图', group: '记录' },
+    { code: '§15', id: 'history', title: '问答历史', desc: '按会话回溯历次推导与收藏条目', group: '记录' },
+    { code: '§16', id: 'friends', title: '学习社区', desc: '同伴讨论、小组交流与学习动态', group: '记录' },
+    { code: '§17', id: 'effects', title: '效果演示', desc: '典型题型可验证求解全流程样例', group: '目录' }
   ];
 
   var QUICK_PROMPTS = [
-    { title: '求矩阵 [[1,2],[3,8]] 的逆矩阵并验证', desc: '发送给助教演示伴随矩阵与初等变换法', icon: '🔍', prompt: '求矩阵 [[1,2],[3,8]] 的逆矩阵，并给出验证步骤' },
-    { title: '特征值与特征向量的几何意义是什么？', desc: '结合拉伸与不变子空间直觉理解 Av = λv', icon: '💡', prompt: '用几何直觉解释特征值与特征向量 Av = λv 的意义' },
-    { title: '如何判断向量组是否线性相关？', desc: '秩判别法、行列式判别法与构造反例', icon: '🧩', prompt: '总结判断向量组线性相关性的 3 种常用方法并举例' },
-    { title: '矩阵可对角化的充要条件是什么？', desc: '几何重数、代数重数与实对称矩阵性质', icon: '📐', prompt: '矩阵可以相似对角化的充要条件是什么？请举正反例' }
+    { code: '问01', title: '求二阶矩阵 [[1,2],[3,8]] 的逆矩阵并验算', desc: '伴随矩阵法与初等行变换法对照推导', prompt: '求矩阵 [[1,2],[3,8]] 的逆矩阵，并给出验证步骤' },
+    { code: '问02', title: '特征值与特征向量的几何意义', desc: '从不变直线与伸缩比例理解 Av = λv', prompt: '用几何直觉解释特征值与特征向量 Av = λv 的意义' },
+    { code: '问03', title: '判断向量组线性相关性的常用判据', desc: '矩阵的秩、行列式与定义法对比', prompt: '总结判断向量组线性相关性的 3 种常用方法并举例' },
+    { code: '问04', title: '矩阵可相似对角化的充要条件', desc: '代数重数、几何重数与实对称矩阵定理', prompt: '矩阵可以相似对角化的充要条件是什么？请举正反例' }
   ];
 
+  var S2 = Math.SQRT1_2; // 0.70710678...
   var MATRIX_PRESETS = [
-    { key: 'demo', label: '教材例题', desc: '可逆拉伸与倾斜（det = 2）', m: [1, 2, 1, 3] },
-    { key: 'rotate', label: '旋转 45°', desc: '正交保距旋转（det = 1）', m: [0.71, -0.71, 0.71, 0.71] },
-    { key: 'shear', label: '水平错切', desc: '等面积错切变换（det = 1）', m: [1, 1.2, 0, 1] },
-    { key: 'sym', label: '对称特征拉伸', desc: '正交特征方向实特征值', m: [1.8, 0.6, 0.6, 1.2] },
-    { key: 'reflect', label: '镜像反射', desc: '翻转定向（det = -1）', m: [0, 1, 1, 0] },
-    { key: 'singular', label: '奇异降维', desc: '空间压缩为直线（det = 0）', m: [1.2, 1.2, 0.8, 0.8] }
+    { key: 'demo', label: '教材例题', note: '可逆剪切与拉伸，单位面积放大 2 倍，保留平面定向。', m: [1, 1.5, 0.5, 2] },
+    { key: 'rotate', label: '旋转 45°', note: '正交变换矩阵，长度与夹角严格不变，det(A) = 1，无实特征方向。', m: [S2, -S2, S2, S2] },
+    { key: 'shear', label: '水平错切', note: '平行于 x 轴错切，单位正方形变形为等底等高平行四边形，面积不变。', m: [1, 1.2, 0, 1] },
+    { key: 'sym', label: '对称特征拉伸', note: '实对称矩阵具有两条相互正交的实特征直线（图中朱红虚线）。', m: [1.8, 0.6, 0.6, 1.2] },
+    { key: 'reflect', label: '镜像反射', note: '关于直线 y = x 翻转平面，det(A) = -1，基向量相对定向反转。', m: [0, 1, 1, 0] },
+    { key: 'singular', label: '奇异降维', note: '两列向量线性相关，整个二维平面被压缩到一条直线上，rank(A) = 1。', m: [1.2, 1.2, 0.8, 0.8] }
   ];
 
   function getViewTitle(viewId) {
     for (var i = 0; i < VIEW_META.length; i++) {
       if (VIEW_META[i].id === viewId) return VIEW_META[i].title;
     }
-    return '秩研 Agent';
+    return '首页总览';
   }
 
-  function safeFormatNum(v) {
+  function fmt(v) {
     var n = Number(v);
-    if (!isFinite(n)) return '0';
-    if (Math.abs(n) < 1e-4) return '0';
-    return String(Math.round(n * 100) / 100);
-  }
-
-  // ---------- 1. 动态流光背景 + 交互式线性代数向量场 ----------
-  function initHeroDynamicAtmosphere(motionState) {
-    var hero = document.querySelector('.home-hero.home-hero-v2');
-    if (!hero || hero.querySelector('.vm-aurora-layer')) return;
-
-    var aurora = document.createElement('div');
-    aurora.className = 'vm-aurora-layer';
-    aurora.setAttribute('aria-hidden', 'true');
-    aurora.innerHTML =
-      '<div class="vm-aurora-orb orb-1"></div>' +
-      '<div class="vm-aurora-orb orb-2"></div>' +
-      '<div class="vm-aurora-orb orb-3"></div>';
-    hero.insertBefore(aurora, hero.firstChild);
-
-    var canvas = document.createElement('canvas');
-    canvas.className = 'vm-vector-canvas';
-    canvas.setAttribute('aria-hidden', 'true');
-    hero.insertBefore(canvas, aurora.nextSibling);
-
-    var ctx = canvas.getContext && canvas.getContext('2d');
-    if (!ctx) return;
-
-    var mouse = { x: -9999, y: -9999, active: false };
-    var w = 0, h = 0, dpr = 1, rafId = 0;
-    var particles = [];
-
-    function resize() {
-      var rect = hero.getBoundingClientRect();
-      w = Math.max(300, Math.floor(rect.width));
-      h = Math.max(260, Math.floor(rect.height));
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.floor(w * dpr);
-      canvas.height = Math.floor(h * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      particles = [];
-      var count = w < 640 ? 18 : 34;
-      for (var i = 0; i < count; i++) {
-        particles.push({
-          x: Math.random() * w,
-          y: Math.random() * h,
-          vx: (Math.random() - 0.5) * 0.45,
-          vy: (Math.random() - 0.5) * 0.45,
-          r: 1.6 + Math.random() * 2.2
-        });
-      }
-    }
-
-    hero.addEventListener('mousemove', function (e) {
-      var rect = hero.getBoundingClientRect();
-      mouse.x = e.clientX - rect.left;
-      mouse.y = e.clientY - rect.top;
-      mouse.active = true;
-    }, { passive: true });
-
-    hero.addEventListener('mouseleave', function () {
-      mouse.active = false;
-    }, { passive: true });
-
-    function tick(now) {
-      rafId = requestAnimationFrame(tick);
-      if (motionState.mode === 'reduced' || document.hidden) return;
-      var homePanel = document.getElementById('view-home');
-      if (homePanel && !homePanel.classList.contains('active')) return;
-
-      ctx.clearRect(0, 0, w, h);
-      var t = now * 0.00055;
-      var enhanced = motionState.mode === 'enhanced';
-      var isDark = document.documentElement.getAttribute('data-theme') === 'dark' || document.body.classList.contains('dark-theme');
-
-      // 绘制轻柔动态向量场短箭头
-      var step = w < 640 ? 64 : 58;
-      ctx.lineWidth = 1;
-      for (var gx = step * 0.5; gx < w; gx += step) {
-        for (var gy = step * 0.5; gy < h; gy += step) {
-          var angle = Math.sin(gx * 0.008 + t) * 0.8 + Math.cos(gy * 0.009 - t * 0.8) * 0.8;
-          var alpha = enhanced ? 0.17 : 0.10;
-          if (mouse.active) {
-            var dx = mouse.x - gx;
-            var dy = mouse.y - gy;
-            var dist = Math.sqrt(dx * dx + dy * dy);
-            if (dist < 170) {
-              var influence = (1 - dist / 170);
-              angle = Math.atan2(dy, dx) * influence + angle * (1 - influence);
-              alpha += influence * 0.24;
-            }
-          }
-          var len = enhanced ? 13 : 10;
-          var ex = gx + Math.cos(angle) * len;
-          var ey = gy + Math.sin(angle) * len;
-          ctx.strokeStyle = isDark
-            ? 'rgba(165, 180, 252, ' + alpha.toFixed(3) + ')'
-            : 'rgba(79, 70, 229, ' + alpha.toFixed(3) + ')';
-          ctx.beginPath();
-          ctx.moveTo(gx, gy);
-          ctx.lineTo(ex, ey);
-          ctx.stroke();
-        }
-      }
-
-      // 柔和连接节点粒子
-      for (var i = 0; i < particles.length; i++) {
-        var p = particles[i];
-        p.x += p.vx * (enhanced ? 1.3 : 0.85);
-        p.y += p.vy * (enhanced ? 1.3 : 0.85);
-        if (p.x < 0 || p.x > w) p.vx *= -1;
-        if (p.y < 0 || p.y > h) p.vy *= -1;
-
-        ctx.fillStyle = isDark ? 'rgba(129, 140, 248, 0.38)' : 'rgba(79, 70, 229, 0.24)';
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fill();
-
-        for (var j = i + 1; j < particles.length; j++) {
-          var q = particles[j];
-          var ddx = p.x - q.x;
-          var ddy = p.y - q.y;
-          var d2 = ddx * ddx + ddy * ddy;
-          if (d2 < 11500) {
-            var a = (1 - d2 / 11500) * (enhanced ? 0.16 : 0.09);
-            ctx.strokeStyle = isDark
-              ? 'rgba(129, 140, 248, ' + a.toFixed(3) + ')'
-              : 'rgba(99, 102, 241, ' + a.toFixed(3) + ')';
-            ctx.beginPath();
-            ctx.moveTo(p.x, p.y);
-            ctx.lineTo(q.x, q.y);
-            ctx.stroke();
-          }
-        }
-      }
-    }
-
-    resize();
-    window.addEventListener('resize', resize, { passive: true });
-    rafId = requestAnimationFrame(tick);
-    window._vmCancelHeroRaf = function () { cancelAnimationFrame(rafId); };
-  }
-
-  // ---------- 2. 滚动交错入场、3D 悬浮倾斜与按钮涟漪 ----------
-  function initMicroInteractions(motionState) {
-    // 按钮涟漪委托
-    document.addEventListener('click', function (e) {
-      if (motionState.mode === 'reduced') return;
-      var btn = e.target && e.target.closest
-        ? e.target.closest('.home-cta, .home-demo-btn, .vm-lab-action-btn, .vm-play-btn, .vm-preset-btn, .login-submit, .personal-btn')
-        : null;
-      if (!btn) return;
-      btn.classList.add('vm-ripple-host');
-      var rect = btn.getBoundingClientRect();
-      var wave = document.createElement('span');
-      wave.className = 'vm-ripple-wave';
-      var size = Math.max(rect.width, rect.height) * 0.65;
-      wave.style.width = size + 'px';
-      wave.style.height = size + 'px';
-      wave.style.left = (e.clientX - rect.left - size / 2) + 'px';
-      wave.style.top = (e.clientY - rect.top - size / 2) + 'px';
-      btn.appendChild(wave);
-      setTimeout(function () { if (wave.parentNode) wave.parentNode.removeChild(wave); }, 620);
-    }, { passive: true });
-
-    // 卡片 3D 倾斜与高光
-    function bindTiltCards() {
-      var cards = document.querySelectorAll('.home-demo-card, .qa-arg-card, .personal-card, .vm-lab-card');
-      cards.forEach(function (card) {
-        if (card.dataset.vmTiltBound) return;
-        card.dataset.vmTiltBound = '1';
-        card.classList.add('vm-tilt-card');
-        card.addEventListener('mousemove', function (e) {
-          if (motionState.mode === 'reduced' || window.innerWidth < 768) return;
-          var rect = card.getBoundingClientRect();
-          var x = e.clientX - rect.left;
-          var y = e.clientY - rect.top;
-          var px = (x / Math.max(1, rect.width)) - 0.5;
-          var py = (y / Math.max(1, rect.height)) - 0.5;
-          var maxDeg = motionState.mode === 'enhanced' ? 4.2 : 2.2;
-          card.style.setProperty('--mx', Math.round(x) + 'px');
-          card.style.setProperty('--my', Math.round(y) + 'px');
-          card.style.transform = 'perspective(900px) rotateX(' + (-py * maxDeg).toFixed(2) + 'deg) rotateY(' + (px * maxDeg).toFixed(2) + 'deg) translateY(-2px)';
-        }, { passive: true });
-        card.addEventListener('mouseleave', function () {
-          card.style.transform = '';
-        }, { passive: true });
-      });
-    }
-
-    // 滚动交错入场（IntersectionObserver + 兜底超时）
-    function bindScrollReveals() {
-      var targets = document.querySelectorAll('#view-home .home-section, #view-home .qa-arg-card, #view-home .home-demo-step');
-      if (!('IntersectionObserver' in window)) {
-        targets.forEach(function (el) { el.classList.add('is-visible'); });
-        return;
-      }
-      var io = new IntersectionObserver(function (entries) {
-        entries.forEach(function (entry) {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('is-visible');
-            io.unobserve(entry.target);
-          }
-        });
-      }, { threshold: 0.08, rootMargin: '0px 0px -24px 0px' });
-
-      targets.forEach(function (el, idx) {
-        if (el.dataset.vmRevealBound) return;
-        el.dataset.vmRevealBound = '1';
-        el.classList.add('vm-reveal');
-        el.style.setProperty('--vm-delay', Math.min((idx % 4) * 70, 240) + 'ms');
-        io.observe(el);
-      });
-
-      // 安全兜底：确保任何可见区域元素不会长期隐藏
-      setTimeout(function () {
-        targets.forEach(function (el) {
-          var rect = el.getBoundingClientRect();
-          if (rect.top < window.innerHeight + 120) el.classList.add('is-visible');
-        });
-      }, 450);
-    }
-
-    // 首页公式胶囊点击直接发送给助教
-    var strip = document.getElementById('home-formula-strip');
-    if (strip && !strip.dataset.vmFormulaBound) {
-      strip.dataset.vmFormulaBound = '1';
-      var formulaQuestions = [
-        '请讲解可逆矩阵与 A⁻¹A = I 的核心性质与求逆方法',
-        '请用几何直觉讲解特征方程 Av = λv 的含义与求法',
-        '请讲解相似对角化 A = PDP⁻¹ 的判定条件与计算步骤',
-        '请通俗讲解奇异值分解 SVD（A = USVᵀ）的意义与应用',
-        '请讲解向量正交投影公式 proj_u(v) 及其在施密特正交化中的作用'
-      ];
-      var chips = strip.querySelectorAll('.hf-formula');
-      chips.forEach(function (chip, idx) {
-        chip.title = '点击让助教讲解该核心公式';
-        chip.addEventListener('click', function () {
-          var q = formulaQuestions[idx] || '请讲解这个线性代数公式的几何与代数意义';
-          jumpToChatWithPrompt(q);
-        });
-      });
-    }
-
-    bindTiltCards();
-    bindScrollReveals();
-    return { bindTiltCards: bindTiltCards, bindScrollReveals: bindScrollReveals };
+    if (!isFinite(n) || Math.abs(n) < 5e-4) return '0';
+    var r = Math.round(n * 100) / 100;
+    return Math.abs(r) < 5e-4 ? '0' : String(r);
   }
 
   function jumpToChatWithPrompt(promptText) {
@@ -317,18 +74,178 @@
         input.focus();
       }
       if (window.ZhiyanMotion && window.ZhiyanMotion.toast) {
-        window.ZhiyanMotion.toast('已填入助教提问框，按回车即可开始推导', 'info');
+        window.ZhiyanMotion.toast('已将问题填入助教输入框，按回车即可推导', 'info');
       }
     }, 180);
   }
 
-  // ---------- 3. 挂载 Vue 3 首页交互式线性变换实验室 ----------
-  function mountVueMatrixLab(Vue, pushToast) {
+  // ---------- 1. 首页制图坐标辅助线（克制、精准、无光球无粒子） ----------
+  function initEditorialDraftingCanvas(motionState) {
+    var hero = document.querySelector('.home-hero.home-hero-v2');
+    if (!hero || hero.querySelector('.ed-draft-canvas')) return;
+
+    var canvas = document.createElement('canvas');
+    canvas.className = 'ed-draft-canvas';
+    canvas.setAttribute('aria-hidden', 'true');
+    hero.insertBefore(canvas, hero.firstChild);
+
+    var ctx = canvas.getContext && canvas.getContext('2d');
+    if (!ctx) return;
+
+    var w = 0, h = 0, dpr = 1;
+    var pointer = { tx: -1, ty: -1, x: -1, y: -1, active: false };
+
+    function resize() {
+      var rect = hero.getBoundingClientRect();
+      w = Math.max(300, Math.floor(rect.width));
+      h = Math.max(240, Math.floor(rect.height));
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(w * dpr);
+      canvas.height = Math.floor(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    hero.addEventListener('mousemove', function (e) {
+      var rect = hero.getBoundingClientRect();
+      pointer.tx = e.clientX - rect.left;
+      pointer.ty = e.clientY - rect.top;
+      if (!pointer.active) {
+        pointer.x = pointer.tx;
+        pointer.y = pointer.ty;
+      }
+      pointer.active = true;
+    }, { passive: true });
+
+    hero.addEventListener('mouseleave', function () {
+      pointer.active = false;
+    }, { passive: true });
+
+    function draw() {
+      requestAnimationFrame(draw);
+      if (motionState.mode === 'reduced' || document.hidden) return;
+      var homePanel = document.getElementById('view-home');
+      if (homePanel && !homePanel.classList.contains('active')) return;
+
+      ctx.clearRect(0, 0, w, h);
+      var isDark = document.documentElement.getAttribute('data-theme') === 'dark' || document.body.classList.contains('dark-theme');
+      var ruleColor = isDark ? 'rgba(130, 169, 204, 0.16)' : 'rgba(27, 59, 90, 0.11)';
+      var markColor = isDark ? 'rgba(223, 123, 103, 0.55)' : 'rgba(180, 62, 45, 0.42)';
+      var textColor = isDark ? 'rgba(179, 171, 160, 0.55)' : 'rgba(140, 133, 123, 0.65)';
+
+      // 右上角精密坐标角标（仅桌面端）
+      if (w >= 640) {
+        ctx.strokeStyle = ruleColor;
+        ctx.lineWidth = 1;
+        var ox = w - 44, oy = 32;
+        ctx.beginPath();
+        ctx.moveTo(ox - 16, oy); ctx.lineTo(ox + 16, oy);
+        ctx.moveTo(ox, oy - 16); ctx.lineTo(ox, oy + 16);
+        ctx.stroke();
+      }
+
+      if (!pointer.active) return;
+
+      // 阻尼插值跟踪光标
+      pointer.x += (pointer.tx - pointer.x) * 0.16;
+      pointer.y += (pointer.ty - pointer.y) * 0.16;
+
+      // 极细十字准线
+      ctx.strokeStyle = ruleColor;
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(0, pointer.y);
+      ctx.lineTo(w, pointer.y);
+      ctx.moveTo(pointer.x, 0);
+      ctx.lineTo(pointer.x, h);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // 交点朱砂十字刻度
+      ctx.strokeStyle = markColor;
+      ctx.beginPath();
+      ctx.moveTo(pointer.x - 5, pointer.y);
+      ctx.lineTo(pointer.x + 5, pointer.y);
+      ctx.moveTo(pointer.x, pointer.y - 5);
+      ctx.lineTo(pointer.x, pointer.y + 5);
+      ctx.stroke();
+
+      // 归一化平面坐标读数
+      var nx = (((pointer.x / w) - 0.5) * 4).toFixed(2);
+      var ny = ((0.5 - (pointer.y / h)) * 2).toFixed(2);
+      ctx.fillStyle = textColor;
+      ctx.font = '11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+      ctx.fillText('(' + nx + ', ' + ny + ')', Math.min(w - 92, pointer.x + 10), Math.max(18, pointer.y - 8));
+    }
+
+    resize();
+    window.addEventListener('resize', resize, { passive: true });
+    requestAnimationFrame(draw);
+  }
+
+  // ---------- 2. 首页公式索引条与章节滚动渐显 ----------
+  function initEditorialInteractions() {
+    var strip = document.getElementById('home-formula-strip');
+    if (strip && !strip.dataset.edFormulaBound) {
+      strip.dataset.edFormulaBound = '1';
+      var formulaQuestions = [
+        '请讲解可逆矩阵与 A⁻¹A = I 的核心性质与求逆方法',
+        '请用几何直觉讲解特征方程 Av = λv 的含义与求法',
+        '请讲解相似对角化 A = PDP⁻¹ 的判定条件与计算步骤',
+        '请通俗讲解奇异值分解 SVD（A = USVᵀ）的意义与应用',
+        '请讲解向量正交投影公式 proj_u(v) 及其在施密特正交化中的作用'
+      ];
+      var chips = strip.querySelectorAll('.hf-formula');
+      chips.forEach(function (chip, idx) {
+        chip.title = '点击让助教讲解该核心恒等式';
+        chip.addEventListener('click', function () {
+          jumpToChatWithPrompt(formulaQuestions[idx] || '请讲解这个线性代数恒等式的代数与几何意义');
+        });
+      });
+    }
+
+    function bindReveals() {
+      var targets = document.querySelectorAll('#view-home .home-section, #view-home .qa-arg-card');
+      if (!('IntersectionObserver' in window)) {
+        targets.forEach(function (el) { el.classList.add('is-visible'); });
+        return;
+      }
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            io.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.06, rootMargin: '0px 0px -20px 0px' });
+
+      targets.forEach(function (el, idx) {
+        if (el.dataset.edRevealBound) return;
+        el.dataset.edRevealBound = '1';
+        el.classList.add('ed-reveal');
+        el.style.setProperty('--ed-delay', Math.min((idx % 3) * 55, 165) + 'ms');
+        io.observe(el);
+      });
+
+      setTimeout(function () {
+        targets.forEach(function (el) {
+          var rect = el.getBoundingClientRect();
+          if (rect.top < window.innerHeight + 120) el.classList.add('is-visible');
+        });
+      }, 360);
+    }
+
+    bindReveals();
+    return { bindReveals: bindReveals };
+  }
+
+  // ---------- 3. Vue 3 交互式学术图版：二维线性变换 ----------
+  function mountVueMatrixPlate(Vue, pushToast) {
     var home = document.getElementById('view-home');
     if (!home || document.getElementById('vue-matrix-lab-root')) return;
 
     var section = document.createElement('section');
-    section.className = 'home-section vm-lab-section';
+    section.className = 'home-section ed-plate-section';
     section.id = 'vue-matrix-lab-root';
 
     var personalSec = home.querySelector('.home-personal-section');
@@ -344,10 +261,10 @@
     var onMounted = Vue.onMounted;
     var onBeforeUnmount = Vue.onBeforeUnmount;
 
-    var labApp = Vue.createApp({
+    Vue.createApp({
       setup: function () {
-        var target = ref([1, 2, 1, 3]);
-        var current = ref([1, 2, 1, 3]);
+        var target = ref(MATRIX_PRESETS[0].m.slice());
+        var current = ref(MATRIX_PRESETS[0].m.slice());
         var activePreset = ref('demo');
         var morphT = ref(1);
         var isPlaying = ref(false);
@@ -362,8 +279,8 @@
             var next = current.value.slice();
             for (var i = 0; i < 4; i++) {
               var diff = target.value[i] - next[i];
-              if (Math.abs(diff) > 0.004) {
-                next[i] += diff * 0.22;
+              if (Math.abs(diff) > 0.002) {
+                next[i] += diff * 0.2;
                 done = false;
               } else {
                 next[i] = target.value[i];
@@ -375,11 +292,8 @@
           morphRaf = requestAnimationFrame(step);
         }
 
-        watch(target, function () {
-          animateToTarget();
-        }, { deep: true });
+        watch(target, animateToTarget, { deep: true });
 
-        // 插值矩阵 M(t) = (1 - t)I + tA
         var eff = computed(function () {
           var t = morphT.value;
           var c = current.value;
@@ -409,6 +323,7 @@
         });
 
         var eigenInfo = computed(function () {
+          var a = target.value;
           var tr = traceVal.value;
           var det = detVal.value;
           var disc = tr * tr - 4 * det;
@@ -416,39 +331,60 @@
             var s = Math.sqrt(Math.max(0, disc));
             var l1 = (tr + s) / 2;
             var l2 = (tr - s) / 2;
+            var dirs = [];
+            [l1, l2].forEach(function (lam) {
+              var vx = a[1];
+              var vy = lam - a[0];
+              if (Math.hypot(vx, vy) < 1e-3) {
+                vx = lam - a[3];
+                vy = a[2];
+              }
+              var norm = Math.hypot(vx, vy);
+              if (norm > 1e-3) {
+                vx /= norm;
+                vy /= norm;
+                // 去重平行方向
+                var dup = dirs.some(function (d) { return Math.abs(d.x * vy - d.y * vx) < 0.05; });
+                if (!dup) dirs.push({ x: vx, y: vy, lam: lam });
+              }
+            });
             return {
               isReal: true,
-              text: safeFormatNum(l1) + ', ' + safeFormatNum(l2),
-              sub: Math.abs(l1 - l2) < 1e-2 ? '重实特征值' : '两个实特征值',
-              values: [l1, l2]
+              text: fmt(l1) + ', ' + fmt(l2),
+              note: Math.abs(l1 - l2) < 1e-2 ? '重实特征值' : '两实特征值（图中朱红虚线为不变方向）',
+              dirs: dirs
             };
           }
           var re = tr / 2;
           var im = Math.sqrt(-disc) / 2;
           return {
             isReal: false,
-            text: safeFormatNum(re) + ' ± ' + safeFormatNum(im) + 'i',
-            sub: '共轭复特征值（含旋转）',
-            values: []
+            text: fmt(re) + ' ± ' + fmt(im) + 'i',
+            note: '共轭复特征值（含平面旋转）',
+            dirs: []
           };
         });
 
         var detMeta = computed(function () {
           var d = detVal.value;
           if (Math.abs(d) < 1e-2) {
-            return { label: '奇异降维 · 不可逆', cls: 'is-danger', fill: 'rgba(220, 38, 38, 0.22)', stroke: '#dc2626' };
+            return { note: '奇异不可逆 · 面积压缩为 0', cls: 'is-zero', fill: 'rgba(180, 62, 45, 0.14)', stroke: '#B43E2D' };
           }
           if (d < 0) {
-            return { label: '反向翻转 · 面积×' + safeFormatNum(Math.abs(d)), cls: 'is-warn', fill: 'rgba(245, 158, 11, 0.22)', stroke: '#d97706' };
+            return { note: '反向翻转 · 面积倍率 ' + fmt(Math.abs(d)), cls: 'is-flip', fill: 'rgba(180, 62, 45, 0.14)', stroke: '#B43E2D' };
           }
-          return { label: '保向可逆 · 面积×' + safeFormatNum(d), cls: 'is-ok', fill: 'rgba(79, 70, 229, 0.20)', stroke: '#4f46e5' };
+          return { note: '保向可逆 · 面积倍率 ' + fmt(d), cls: 'is-ok', fill: 'rgba(27, 59, 90, 0.13)', stroke: '#1B3B5A' };
         });
 
-        // 坐标映射：逻辑坐标 [-3.5, 3.5] -> SVG [0..400, 0..300]
+        var currentNote = computed(function () {
+          for (var i = 0; i < MATRIX_PRESETS.length; i++) {
+            if (MATRIX_PRESETS[i].key === activePreset.value) return MATRIX_PRESETS[i].note;
+          }
+          return '自定义二阶线性变换：拖动矩阵元素或下方参数 t，观察基向量与单位面积同步演化。';
+        });
+
         var CX = 200, CY = 150, SCALE = 38;
-        function toSvg(x, y) {
-          return [CX + x * SCALE, CY - y * SCALE];
-        }
+        function toSvg(x, y) { return [CX + x * SCALE, CY - y * SCALE]; }
         function applyEff(x, y) {
           var m = eff.value;
           return [m[0] * x + m[1] * y, m[2] * x + m[3] * y];
@@ -456,31 +392,37 @@
 
         var gridLines = computed(function () {
           var lines = [];
-          var range = [-3, -2, -1, 0, 1, 2, 3];
-          range.forEach(function (k) {
-            var p1 = applyEff(k, -3);
-            var p2 = applyEff(k, 3);
-            var s1 = toSvg(p1[0], p1[1]);
-            var s2 = toSvg(p2[0], p2[1]);
-            lines.push({ x1: s1[0], y1: s1[1], x2: s2[0], y2: s2[1], major: k === 0, axis: 'v' });
-
-            var q1 = applyEff(-3, k);
-            var q2 = applyEff(3, k);
-            var t1 = toSvg(q1[0], q1[1]);
-            var t2 = toSvg(q2[0], q2[1]);
-            lines.push({ x1: t1[0], y1: t1[1], x2: t2[0], y2: t2[1], major: k === 0, axis: 'h' });
+          [-3, -2, -1, 0, 1, 2, 3].forEach(function (k) {
+            var p1 = applyEff(k, -3), p2 = applyEff(k, 3);
+            var s1 = toSvg(p1[0], p1[1]), s2 = toSvg(p2[0], p2[1]);
+            lines.push({ x1: s1[0], y1: s1[1], x2: s2[0], y2: s2[1], major: k === 0 });
+            var q1 = applyEff(-3, k), q2 = applyEff(3, k);
+            var t1 = toSvg(q1[0], q1[1]), t2 = toSvg(q2[0], q2[1]);
+            lines.push({ x1: t1[0], y1: t1[1], x2: t2[0], y2: t2[1], major: k === 0 });
           });
           return lines;
+        });
+
+        var origUnitSquare = computed(function () {
+          return [toSvg(0, 0), toSvg(1, 0), toSvg(1, 1), toSvg(0, 1)]
+            .map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ');
         });
 
         var unitSquarePoints = computed(function () {
           var p0 = toSvg(0, 0);
           var e1 = applyEff(1, 0);
           var e2 = applyEff(0, 1);
-          var p1 = toSvg(e1[0], e1[1]);
-          var p2 = toSvg(e1[0] + e2[0], e1[1] + e2[1]);
-          var p3 = toSvg(e2[0], e2[1]);
-          return [p0, p1, p2, p3].map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ');
+          return [p0, toSvg(e1[0], e1[1]), toSvg(e1[0] + e2[0], e1[1] + e2[1]), toSvg(e2[0], e2[1])]
+            .map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ');
+        });
+
+        var eigenAxes = computed(function () {
+          if (!eigenInfo.value.isReal) return [];
+          return eigenInfo.value.dirs.map(function (d) {
+            var a = toSvg(-d.x * 4.5, -d.y * 4.5);
+            var b = toSvg(d.x * 4.5, d.y * 4.5);
+            return { x1: a[0], y1: a[1], x2: b[0], y2: b[1] };
+          });
         });
 
         var basisVectors = computed(function () {
@@ -489,8 +431,8 @@
           var s1 = toSvg(e1[0], e1[1]);
           var s2 = toSvg(e2[0], e2[1]);
           return {
-            e1: { x: s1[0], y: s1[1], label: '(' + safeFormatNum(e1[0]) + ', ' + safeFormatNum(e1[1]) + ')' },
-            e2: { x: s2[0], y: s2[1], label: '(' + safeFormatNum(e2[0]) + ', ' + safeFormatNum(e2[1]) + ')' }
+            e1: { x: s1[0], y: s1[1], label: '(' + fmt(e1[0]) + ', ' + fmt(e1[1]) + ')' },
+            e2: { x: s2[0], y: s2[1], label: '(' + fmt(e2[0]) + ', ' + fmt(e2[1]) + ')' }
           };
         });
 
@@ -498,7 +440,7 @@
           activePreset.value = p.key;
           target.value = p.m.slice();
           if (morphT.value < 0.25) morphT.value = 1;
-          pushToast('已切换矩阵预设：' + p.label + '（' + p.desc + '）', 'info');
+          pushToast('已载入图版预设：' + p.label, 'info');
         }
 
         function onManualEdit(idx, val) {
@@ -515,7 +457,7 @@
             playDir = 1;
             var loop = function () {
               if (!isPlaying.value) return;
-              morphT.value = Math.max(0, Math.min(1, morphT.value + 0.014 * playDir));
+              morphT.value = Math.max(0, Math.min(1, morphT.value + 0.012 * playDir));
               if (morphT.value >= 1) playDir = -1;
               else if (morphT.value <= 0) playDir = 1;
               rafHandle = requestAnimationFrame(loop);
@@ -527,23 +469,20 @@
         }
 
         function sendToTutor() {
-          var a = target.value.map(safeFormatNum);
-          var q = '请分析二阶矩阵 A = [[' + a[0] + ', ' + a[1] + '], [' + a[2] + ', ' + a[3] + ']] 的行列式、秩、特征值、可逆性及线性变换几何意义，并验证结果。';
+          var a = target.value.map(fmt);
+          var q = '请分析二阶矩阵 A = [[' + a[0] + ', ' + a[1] + '], [' + a[2] + ', ' + a[3] + ']] 的行列式、秩、特征值、可逆性及线性变换几何意义，并给出验证。';
           jumpToChatWithPrompt(q);
         }
 
         function openView(id) {
-          if (window.App && typeof App.switchView === 'function') {
-            App.switchView(id);
-          }
+          if (window.App && typeof App.switchView === 'function') App.switchView(id);
         }
 
         onMounted(function () {
-          // 首次进入自动播放一次从 I 到 A 的丝滑入场形变
           morphT.value = 0;
           var start = performance.now();
           var intro = function (now) {
-            var p = Math.min(1, (now - start) / 950);
+            var p = Math.min(1, (now - start) / 860);
             morphT.value = 1 - Math.pow(1 - p, 3);
             if (p < 1) requestAnimationFrame(intro);
           };
@@ -566,120 +505,112 @@
           rankVal: rankVal,
           eigenInfo: eigenInfo,
           detMeta: detMeta,
+          currentNote: currentNote,
           gridLines: gridLines,
+          origUnitSquare: origUnitSquare,
           unitSquarePoints: unitSquarePoints,
+          eigenAxes: eigenAxes,
           basisVectors: basisVectors,
           applyPreset: applyPreset,
           onManualEdit: onManualEdit,
           togglePlay: togglePlay,
           sendToTutor: sendToTutor,
           openView: openView,
-          fmt: safeFormatNum
+          fmt: fmt
         };
       },
       template:
         '<div>' +
           '<div class="home-section-head">' +
-            '<h2>实时线性变换实验室</h2>' +
-            '<span class="vm-lab-head-meta">' +
-              '<span class="vm-vue-pill"><span class="vm-vue-dot"></span>Vue 3 响应式实时演算</span>' +
-            '</span>' +
+            '<h2>图 1 · 二维线性变换与不变方向实验</h2>' +
+            '<span class="ed-plate-folio"><span class="ed-plate-folio-tag">PLATE 01</span><span>Vue 3 实时演算</span></span>' +
           '</div>' +
-          '<div class="vm-lab-card">' +
-            '<div class="vm-lab-stage">' +
-              '<div class="vm-lab-svg-wrap">' +
-                '<div class="vm-lab-overlay-badge">M(t) = (1 - t)I + tA · t = {{ fmt(morphT) }}</div>' +
-                '<svg class="vm-lab-svg" viewBox="0 0 400 300" role="img" aria-label="2D线性变换动态网格">' +
+          '<div class="ed-plate-card">' +
+            '<div class="ed-plate-figure">' +
+              '<div class="ed-svg-frame">' +
+                '<div class="ed-svg-caption-top">M(t) = (1 - t)I + tA · t = {{ fmt(morphT) }}</div>' +
+                '<svg class="ed-svg-canvas" viewBox="0 0 400 300" role="img" aria-label="二维线性变换学术图版">' +
                   '<defs>' +
-                    '<marker id="vm-arr-e1" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">' +
-                      '<path d="M 0 1 L 10 5 L 0 9 z" fill="#4f46e5" />' +
+                    '<marker id="ed-arr-e1" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">' +
+                      '<path d="M 0 1 L 10 5 L 0 9 z" fill="#1B3B5A" />' +
                     '</marker>' +
-                    '<marker id="vm-arr-e2" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">' +
-                      '<path d="M 0 1 L 10 5 L 0 9 z" fill="#0d9488" />' +
+                    '<marker id="ed-arr-e2" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">' +
+                      '<path d="M 0 1 L 10 5 L 0 9 z" fill="#B43E2D" />' +
                     '</marker>' +
                   '</defs>' +
-                  '<!-- 静态原坐标轴 -->' +
-                  '<line x1="0" y1="150" x2="400" y2="150" stroke="rgba(148,163,184,0.35)" stroke-dasharray="4 4" stroke-width="1" />' +
-                  '<line x1="200" y1="0" x2="200" y2="300" stroke="rgba(148,163,184,0.35)" stroke-dasharray="4 4" stroke-width="1" />' +
+                  '<!-- 静态基准坐标轴与原单位正方形 -->' +
+                  '<line x1="0" y1="150" x2="400" y2="150" stroke="rgba(140,133,123,0.32)" stroke-dasharray="3 3" stroke-width="1" />' +
+                  '<line x1="200" y1="0" x2="200" y2="300" stroke="rgba(140,133,123,0.32)" stroke-dasharray="3 3" stroke-width="1" />' +
+                  '<polygon :points="origUnitSquare" fill="none" stroke="rgba(140,133,123,0.42)" stroke-dasharray="3 3" stroke-width="1" />' +
+                  '<!-- 实特征不变直线 -->' +
+                  '<line v-for="(ax, idx) in eigenAxes" :key="\'eg\' + idx" :x1="ax.x1" :y1="ax.y1" :x2="ax.x2" :y2="ax.y2" stroke="rgba(180,62,45,0.42)" stroke-dasharray="5 4" stroke-width="1.2" />' +
                   '<!-- 变换后网格线 -->' +
-                  '<line v-for="(g, i) in gridLines" :key="i" :x1="g.x1" :y1="g.y1" :x2="g.x2" :y2="g.y2" :stroke="g.major ? \'rgba(79,70,229,0.52)\' : \'rgba(99,102,241,0.18)\'" :stroke-width="g.major ? 1.6 : 1" />' +
-                  '<!-- 单位正方形变换后的平行四边形（面积 = |det A|） -->' +
-                  '<polygon :points="unitSquarePoints" :fill="detMeta.fill" :stroke="detMeta.stroke" stroke-width="1.8" />' +
+                  '<line v-for="(g, i) in gridLines" :key="i" :x1="g.x1" :y1="g.y1" :x2="g.x2" :y2="g.y2" :stroke="g.major ? \'rgba(27,59,90,0.48)\' : \'rgba(27,59,90,0.14)\'" :stroke-width="g.major ? 1.4 : 0.9" />' +
+                  '<!-- 变换后单位面积平行四边形 -->' +
+                  '<polygon :points="unitSquarePoints" :fill="detMeta.fill" :stroke="detMeta.stroke" stroke-width="1.5" />' +
                   '<!-- 基向量 Ae1 / Ae2 -->' +
-                  '<line x1="200" y1="150" :x2="basisVectors.e1.x" :y2="basisVectors.e1.y" stroke="#4f46e5" stroke-width="2.8" stroke-linecap="round" marker-end="url(#vm-arr-e1)" />' +
-                  '<line x1="200" y1="150" :x2="basisVectors.e2.x" :y2="basisVectors.e2.y" stroke="#0d9488" stroke-width="2.8" stroke-linecap="round" marker-end="url(#vm-arr-e2)" />' +
-                  '<circle cx="200" cy="150" r="3.6" fill="#1e1b4b" />' +
+                  '<line x1="200" y1="150" :x2="basisVectors.e1.x" :y2="basisVectors.e1.y" stroke="#1B3B5A" stroke-width="2.4" stroke-linecap="round" marker-end="url(#ed-arr-e1)" />' +
+                  '<line x1="200" y1="150" :x2="basisVectors.e2.x" :y2="basisVectors.e2.y" stroke="#B43E2D" stroke-width="2.4" stroke-linecap="round" marker-end="url(#ed-arr-e2)" />' +
+                  '<circle cx="200" cy="150" r="3" fill="#1A1917" />' +
                 '</svg>' +
-                '<div class="vm-lab-legend">' +
-                  '<span class="vm-legend-chip" style="color:#4f46e5;">● Ae₁ {{ basisVectors.e1.label }}</span>' +
-                  '<span class="vm-legend-chip" style="color:#0d9488;">● Ae₂ {{ basisVectors.e2.label }}</span>' +
+                '<div class="ed-svg-legend">' +
+                  '<span class="ed-legend-item" style="color:#1B3B5A;">Ae₁ = {{ basisVectors.e1.label }}</span>' +
+                  '<span class="ed-legend-item" style="color:#B43E2D;">Ae₂ = {{ basisVectors.e2.label }}</span>' +
                 '</div>' +
               '</div>' +
-              '<div class="vm-lab-scrubber">' +
-                '<button type="button" class="vm-play-btn" @click="togglePlay">{{ isPlaying ? "⏸ 暂停动画" : "▶ 连续变换" }}</button>' +
-                '<input class="vm-scrubber-range" type="range" min="0" max="1" step="0.01" v-model.number="morphT" aria-label="线性变换进度" />' +
-                '<span class="vm-scrubber-val">t = {{ fmt(morphT) }}</span>' +
+              '<div class="ed-scrubber-bar">' +
+                '<button type="button" class="ed-play-btn" @click="togglePlay">{{ isPlaying ? "暂停插值" : "播放变换" }}</button>' +
+                '<input class="ed-range" type="range" min="0" max="1" step="0.01" v-model.number="morphT" aria-label="变换插值进度" />' +
+                '<span class="ed-mono-val">t = {{ fmt(morphT) }}</span>' +
               '</div>' +
+              '<div class="ed-figure-note">注：{{ currentNote }}</div>' +
             '</div>' +
-            '<div class="vm-lab-controls">' +
-              '<div class="vm-presets">' +
-                '<button v-for="p in presets" :key="p.key" type="button" class="vm-preset-btn" :class="{ active: activePreset === p.key }" @click="applyPreset(p)">{{ p.label }}</button>' +
+            '<div class="ed-plate-ledger">' +
+              '<div class="ed-preset-row">' +
+                '<button v-for="p in presets" :key="p.key" type="button" class="ed-preset-tab" :class="{ active: activePreset === p.key }" @click="applyPreset(p)">{{ p.label }}</button>' +
               '</div>' +
-              '<div class="vm-matrix-box">' +
-                '<div class="vm-matrix-cell">' +
-                  '<div class="vm-cell-head"><span>a₁₁（e₁ 水平）</span><span class="vm-cell-num">{{ fmt(target[0]) }}</span></div>' +
-                  '<input class="vm-cell-slider" type="range" min="-2.5" max="2.5" step="0.1" :value="target[0]" @input="onManualEdit(0, $event.target.value)" />' +
-                '</div>' +
-                '<div class="vm-matrix-cell">' +
-                  '<div class="vm-cell-head"><span>a₁₂（e₂ 水平）</span><span class="vm-cell-num">{{ fmt(target[1]) }}</span></div>' +
-                  '<input class="vm-cell-slider" type="range" min="-2.5" max="2.5" step="0.1" :value="target[1]" @input="onManualEdit(1, $event.target.value)" />' +
-                '</div>' +
-                '<div class="vm-matrix-cell">' +
-                  '<div class="vm-cell-head"><span>a₂₁（e₁ 竖直）</span><span class="vm-cell-num">{{ fmt(target[2]) }}</span></div>' +
-                  '<input class="vm-cell-slider" type="range" min="-2.5" max="2.5" step="0.1" :value="target[2]" @input="onManualEdit(2, $event.target.value)" />' +
-                '</div>' +
-                '<div class="vm-matrix-cell">' +
-                  '<div class="vm-cell-head"><span>a₂₂（e₂ 竖直）</span><span class="vm-cell-num">{{ fmt(target[3]) }}</span></div>' +
-                  '<input class="vm-cell-slider" type="range" min="-2.5" max="2.5" step="0.1" :value="target[3]" @input="onManualEdit(3, $event.target.value)" />' +
-                '</div>' +
-              '</div>' +
-              '<div class="vm-metrics-grid">' +
-                '<div class="vm-metric-tile">' +
-                  '<div class="vm-metric-label">行列式 det(A)</div>' +
-                  '<div class="vm-metric-val" :class="detMeta.cls">{{ fmt(detVal) }}</div>' +
-                  '<div class="vm-metric-sub">{{ detMeta.label }}</div>' +
-                '</div>' +
-                '<div class="vm-metric-tile">' +
-                  '<div class="vm-metric-label">特征值 λ₁, λ₂</div>' +
-                  '<div class="vm-metric-val">{{ eigenInfo.text }}</div>' +
-                  '<div class="vm-metric-sub">{{ eigenInfo.sub }}</div>' +
-                '</div>' +
-                '<div class="vm-metric-tile">' +
-                  '<div class="vm-metric-label">矩阵的秩 rank(A)</div>' +
-                  '<div class="vm-metric-val">{{ rankVal }} / 2</div>' +
-                  '<div class="vm-metric-sub">{{ rankVal === 2 ? "列满秩 · 线性无关" : "列相关 · 空间降维" }}</div>' +
-                '</div>' +
-                '<div class="vm-metric-tile">' +
-                  '<div class="vm-metric-label">矩阵的迹 tr(A)</div>' +
-                  '<div class="vm-metric-val">{{ fmt(traceVal) }}</div>' +
-                  '<div class="vm-metric-sub">等于 λ₁ + λ₂ 之和</div>' +
+              '<div class="ed-matrix-editor">' +
+                '<div class="ed-matrix-lhs">A =</div>' +
+                '<div class="ed-matrix-bracket">' +
+                  '<div class="ed-mcell">' +
+                    '<div class="ed-mcell-top"><span>a₁₁</span><span class="ed-mcell-num">{{ fmt(target[0]) }}</span></div>' +
+                    '<input class="ed-range" type="range" min="-2.5" max="2.5" step="0.05" :value="target[0]" @input="onManualEdit(0, $event.target.value)" />' +
+                  '</div>' +
+                  '<div class="ed-mcell">' +
+                    '<div class="ed-mcell-top"><span>a₁₂</span><span class="ed-mcell-num">{{ fmt(target[1]) }}</span></div>' +
+                    '<input class="ed-range" type="range" min="-2.5" max="2.5" step="0.05" :value="target[1]" @input="onManualEdit(1, $event.target.value)" />' +
+                  '</div>' +
+                  '<div class="ed-mcell">' +
+                    '<div class="ed-mcell-top"><span>a₂₁</span><span class="ed-mcell-num">{{ fmt(target[2]) }}</span></div>' +
+                    '<input class="ed-range" type="range" min="-2.5" max="2.5" step="0.05" :value="target[2]" @input="onManualEdit(2, $event.target.value)" />' +
+                  '</div>' +
+                  '<div class="ed-mcell">' +
+                    '<div class="ed-mcell-top"><span>a₂₂</span><span class="ed-mcell-num">{{ fmt(target[3]) }}</span></div>' +
+                    '<input class="ed-range" type="range" min="-2.5" max="2.5" step="0.05" :value="target[3]" @input="onManualEdit(3, $event.target.value)" />' +
+                  '</div>' +
                 '</div>' +
               '</div>' +
-              '<div class="vm-lab-actions">' +
-                '<button type="button" class="vm-lab-action-btn primary" @click="sendToTutor">✨ 发送给助教深度解析</button>' +
-                '<button type="button" class="vm-lab-action-btn" @click="openView(\'visualizer\')">📐 进入 3D 可视化</button>' +
-                '<button type="button" class="vm-lab-action-btn" @click="openView(\'engine\')">✅ 双引擎求解</button>' +
+              '<table class="ed-spec-table" aria-label="矩阵不变量台账">' +
+                '<tbody>' +
+                  '<tr><th>行列式 det(A)</th><td class="ed-spec-num" :class="detMeta.cls">{{ fmt(detVal) }}</td><td class="ed-spec-note">{{ detMeta.note }}</td></tr>' +
+                  '<tr><th>特征值 λ₁, λ₂</th><td class="ed-spec-num">{{ eigenInfo.text }}</td><td class="ed-spec-note">{{ eigenInfo.note }}</td></tr>' +
+                  '<tr><th>矩阵的秩 rank(A)</th><td class="ed-spec-num">{{ rankVal }} / 2</td><td class="ed-spec-note">{{ rankVal === 2 ? "列满秩 · 线性无关" : "列相关 · 维数退化" }}</td></tr>' +
+                  '<tr><th>矩阵的迹 tr(A)</th><td class="ed-spec-num">{{ fmt(traceVal) }}</td><td class="ed-spec-note">主对角元之和 = λ₁ + λ₂</td></tr>' +
+                '</tbody>' +
+              '</table>' +
+              '<div class="ed-plate-actions">' +
+                '<button type="button" class="ed-btn primary" @click="sendToTutor">发送给助教深度解析 →</button>' +
+                '<button type="button" class="ed-btn" @click="openView(\'visualizer\')">3D 空间演示</button>' +
+                '<button type="button" class="ed-btn" @click="openView(\'engine\')">双引擎校验</button>' +
               '</div>' +
             '</div>' +
           '</div>' +
         '</div>'
-    });
-
-    labApp.mount(section);
+    }).mount(section);
   }
 
-  // ---------- 4. 挂载 Vue 3 全局动态层（路由流光条 + 悬浮坞 + Ctrl+K 命令面板 + 动态通知栈） ----------
-  function mountVueGlobalOverlay(Vue, motionState, applyMotionClass) {
+  // ---------- 4. Vue 3 极简书签索引栏 + Ctrl+K 目录检索 + 墨条提示栈 ----------
+  function mountVueEditorialOverlay(Vue, motionState, applyMotionClass) {
     if (document.getElementById('vue-global-overlay-root')) return null;
 
     var host = document.createElement('div');
@@ -704,20 +635,20 @@
       if (toasts.value.length > 3) toasts.value.shift();
       setTimeout(function () {
         toasts.value = toasts.value.filter(function (t) { return t.id !== id; });
-      }, 2800);
+      }, 2600);
     }
 
-    function triggerRouteShimmer(viewId) {
+    function triggerRouteGlide(viewId) {
       currentViewRef.value = viewId || 'home';
       if (motionModeRef.value === 'reduced') return;
       routeRunning.value = false;
       requestAnimationFrame(function () {
         routeRunning.value = true;
-        setTimeout(function () { routeRunning.value = false; }, 650);
+        setTimeout(function () { routeRunning.value = false; }, 520);
       });
     }
 
-    var globalApp = Vue.createApp({
+    Vue.createApp({
       setup: function () {
         var cmdOpen = ref(false);
         var query = ref('');
@@ -725,13 +656,11 @@
         var inputEl = ref(null);
 
         var motionLabel = computed(function () {
-          if (motionModeRef.value === 'enhanced') return '动效：炫彩';
-          if (motionModeRef.value === 'reduced') return '动效：精简';
-          return '动效：标准';
+          return motionModeRef.value === 'reduced' ? '动效：静止' : '动效：精雅';
         });
 
         var currentViewLabel = computed(function () {
-          return getViewTitle(currentViewRef.value);
+          return '§ ' + getViewTitle(currentViewRef.value);
         });
 
         var allCommands = computed(function () {
@@ -739,10 +668,10 @@
           VIEW_META.forEach(function (v) {
             list.push({
               key: 'view:' + v.id,
-              icon: v.icon,
+              code: v.code,
               title: v.title,
               desc: v.desc,
-              tag: v.group,
+              group: v.group,
               run: function () {
                 if (window.App && typeof App.switchView === 'function') App.switchView(v.id);
               }
@@ -751,27 +680,27 @@
           QUICK_PROMPTS.forEach(function (qp, idx) {
             list.push({
               key: 'prompt:' + idx,
-              icon: qp.icon,
+              code: qp.code,
               title: qp.title,
               desc: qp.desc,
-              tag: '提问预设',
+              group: '提问',
               run: function () { jumpToChatWithPrompt(qp.prompt); }
             });
           });
           list.push({
             key: 'act:motion',
-            icon: '🎞️',
-            title: '切换界面动效强度（当前：' + motionLabel.value.replace('动效：', '') + '）',
-            desc: '在「炫彩 / 标准 / 精简」之间循环切换',
-            tag: '体验',
-            run: function () { cycleMotionMode(); }
+            code: '效01',
+            title: '切换页面动效（当前：' + (motionModeRef.value === 'reduced' ? '静止' : '精雅') + '）',
+            desc: '在精雅纸面过渡与完全静止模式间切换',
+            group: '设置',
+            run: function () { toggleMotionMode(); }
           });
           list.push({
             key: 'act:top',
-            icon: '⬆️',
-            title: '平滑滚动回顶部',
-            desc: '回到当前页面最上方',
-            tag: '快捷操作',
+            code: '页首',
+            title: '返回当前页面顶部',
+            desc: '平滑滚动至卷首',
+            group: '操作',
             run: function () { window.scrollTo({ top: 0, behavior: 'smooth' }); }
           });
           return list;
@@ -781,7 +710,7 @@
           var q = query.value.trim().toLowerCase();
           if (!q) return allCommands.value;
           return allCommands.value.filter(function (c) {
-            return (c.title + ' ' + c.desc + ' ' + c.tag).toLowerCase().indexOf(q) >= 0;
+            return (c.code + ' ' + c.title + ' ' + c.desc + ' ' + c.group).toLowerCase().indexOf(q) >= 0;
           });
         });
 
@@ -803,16 +732,13 @@
           if (item && typeof item.run === 'function') item.run();
         }
 
-        function cycleMotionMode() {
-          var order = ['enhanced', 'standard', 'reduced'];
-          var idx = order.indexOf(motionModeRef.value);
-          var next = order[(idx + 1) % order.length];
+        function toggleMotionMode() {
+          var next = motionModeRef.value === 'reduced' ? 'editorial' : 'reduced';
           motionModeRef.value = next;
           motionState.mode = next;
           try { localStorage.setItem('zhiyan_motion_mode', next); } catch (e) {}
           applyMotionClass(next);
-          var nameMap = { enhanced: '炫彩增强', standard: '标准流畅', reduced: '精简护眼' };
-          pushToast('已切换界面动效模式：' + nameMap[next], 'success');
+          pushToast(next === 'reduced' ? '已切换为静止阅读模式' : '已开启精雅纸面动效', 'success');
         }
 
         function onKeydown(e) {
@@ -839,12 +765,8 @@
           }
         }
 
-        onMounted(function () {
-          window.addEventListener('keydown', onKeydown);
-        });
-        onBeforeUnmount(function () {
-          window.removeEventListener('keydown', onKeydown);
-        });
+        onMounted(function () { window.addEventListener('keydown', onKeydown); });
+        onBeforeUnmount(function () { window.removeEventListener('keydown', onKeydown); });
 
         return {
           routeRunning: routeRunning,
@@ -859,89 +781,78 @@
           openCmd: openCmd,
           closeCmd: closeCmd,
           runCmd: runCmd,
-          cycleMotionMode: cycleMotionMode
+          toggleMotionMode: toggleMotionMode
         };
       },
       template:
         '<div>' +
           '<div class="vm-route-bar" :class="{ \'is-running\': routeRunning }" aria-hidden="true"></div>' +
 
-          '<TransitionGroup name="vm-toast" tag="div" class="vm-toast-stack" aria-live="polite">' +
-            '<div v-for="t in toasts" :key="t.id" class="vm-toast-item" :class="\'type-\' + t.type">' +
-              '<span>{{ t.type === "success" ? "✅" : t.type === "warn" ? "⚠️" : "✨" }}</span>' +
-              '<span>{{ t.text }}</span>' +
-            '</div>' +
+          '<TransitionGroup name="ed-toast" tag="div" class="ed-toast-stack" aria-live="polite">' +
+            '<div v-for="t in toasts" :key="t.id" class="ed-toast-slip" :class="\'type-\' + t.type">{{ t.text }}</div>' +
           '</TransitionGroup>' +
 
-          '<div class="vm-floating-dock" role="region" aria-label="Vue 快捷控制坞">' +
-            '<button type="button" class="vm-dock-btn primary" @click="openCmd" title="打开全局快捷搜索与视图跳转 (Ctrl+K)">' +
-              '<span>⚡ 快捷跳转</span>' +
-              '<span class="vm-kbd vm-dock-hide-sm">Ctrl K</span>' +
+          '<div class="ed-bookmark-bar" role="region" aria-label="目录与阅读控制">' +
+            '<button type="button" class="ed-bm-btn primary" @click="openCmd" title="打开目录检索 (Ctrl+K)">' +
+              '<span>目录检索</span>' +
+              '<span class="ed-bm-kbd ed-bm-hide-sm">Ctrl K</span>' +
             '</button>' +
-            '<span class="vm-dock-sep vm-dock-hide-sm"></span>' +
-            '<button type="button" class="vm-dock-btn" @click="cycleMotionMode" title="切换动态视觉效果强度">' +
-              '<span class="vm-vue-dot"></span>' +
+            '<button type="button" class="ed-bm-btn" @click="toggleMotionMode" title="切换纸面动效与静止模式">' +
               '<span>{{ motionLabel }}</span>' +
             '</button>' +
-            '<span class="vm-dock-sep vm-dock-hide-sm"></span>' +
-            '<span class="vm-dock-btn vm-dock-hide-sm" style="cursor:default;opacity:0.78;">{{ currentViewLabel }}</span>' +
+            '<span class="ed-bm-current ed-bm-hide-sm">{{ currentViewLabel }}</span>' +
           '</div>' +
 
-          '<Transition name="vm-modal">' +
-            '<div v-if="cmdOpen" class="vm-cmd-backdrop" @click.self="closeCmd">' +
-              '<div class="vm-cmd-dialog" role="dialog" aria-modal="true" aria-label="快捷命令面板">' +
-                '<div class="vm-cmd-input-wrap">' +
-                  '<span style="font-size:17px;">🔎</span>' +
-                  '<input ref="inputEl" v-model="query" class="vm-cmd-input" type="text" placeholder="搜索功能模块、线代知识点提问或界面操作…" @input="activeIdx = 0" />' +
-                  '<span class="vm-cmd-esc" @click="closeCmd">ESC</span>' +
+          '<Transition name="ed-modal">' +
+            '<div v-if="cmdOpen" class="ed-cmd-backdrop" @click.self="closeCmd">' +
+              '<div class="ed-cmd-dialog" role="dialog" aria-modal="true" aria-label="学术目录检索">' +
+                '<div class="ed-cmd-head">' +
+                  '<input ref="inputEl" v-model="query" class="ed-cmd-input" type="text" placeholder="检索章节模块、线代核心问题或阅读设置…" @input="activeIdx = 0" />' +
+                  '<span class="ed-cmd-esc" @click="closeCmd">ESC</span>' +
                 '</div>' +
-                '<div class="vm-cmd-list">' +
-                  '<div v-for="(item, idx) in filteredCommands" :key="item.key" class="vm-cmd-item" :class="{ \'is-active\': idx === activeIdx }" @mouseenter="activeIdx = idx" @click="runCmd(item)">' +
-                    '<div class="vm-cmd-item-left">' +
-                      '<span class="vm-cmd-icon">{{ item.icon }}</span>' +
+                '<div class="ed-cmd-list">' +
+                  '<div v-for="(item, idx) in filteredCommands" :key="item.key" class="ed-cmd-row" :class="{ \'is-active\': idx === activeIdx }" @mouseenter="activeIdx = idx" @click="runCmd(item)">' +
+                    '<div class="ed-cmd-left">' +
+                      '<span class="ed-cmd-code">{{ item.code }}</span>' +
                       '<div style="min-width:0;">' +
-                        '<div class="vm-cmd-title">{{ item.title }}</div>' +
-                        '<div class="vm-cmd-desc">{{ item.desc }}</div>' +
+                        '<div class="ed-cmd-title">{{ item.title }}</div>' +
+                        '<div class="ed-cmd-desc">{{ item.desc }}</div>' +
                       '</div>' +
                     '</div>' +
-                    '<span class="vm-cmd-tag">{{ item.tag }}</span>' +
+                    '<span class="ed-cmd-group">{{ item.group }}</span>' +
                   '</div>' +
-                  '<div v-if="!filteredCommands.length" class="vm-cmd-empty">未找到匹配项，试试输入「矩阵」「错题」「可视化」或「特征值」</div>' +
+                  '<div v-if="!filteredCommands.length" class="ed-cmd-empty">未检索到匹配条目，可尝试输入「矩阵」「特征值」「错题」或「可视化」</div>' +
                 '</div>' +
-                '<div class="vm-cmd-footer">' +
-                  '<span>↑↓ 选择 · Enter 跳转 · Esc 关闭</span>' +
-                  '<span>Powered by Vue 3</span>' +
+                '<div class="ed-cmd-foot">' +
+                  '<span>↑↓ 移动 · Enter 打开 · Esc 返回</span>' +
+                  '<span>ZHIYAN · VUE 3</span>' +
                 '</div>' +
               '</div>' +
             '</div>' +
           '</Transition>' +
         '</div>'
-    });
+    }).mount(host);
 
-    globalApp.mount(host);
-    return { pushToast: pushToast, triggerRouteShimmer: triggerRouteShimmer };
+    return { pushToast: pushToast, triggerRouteGlide: triggerRouteGlide };
   }
 
-  // ---------- 5. 挂载视图切换弹性过渡钩子 ----------
-  function hookViewTransitions(motionState, onViewSwitched, micro) {
-    if (!window.App || typeof App.switchView !== 'function' || App._vmWrapped) return;
+  // ---------- 5. 纸面切页过渡钩子 ----------
+  function hookViewTransitions(motionState, onViewSwitched, inter) {
+    if (!window.App || typeof App.switchView !== 'function' || App._edWrapped) return;
     var origSwitch = App.switchView.bind(App);
-    App._vmWrapped = true;
+    App._edWrapped = true;
     App.switchView = function (view, opts) {
       var res = origSwitch(view, opts);
       try {
         var panel = document.getElementById('view-' + view);
         if (panel && motionState.mode !== 'reduced') {
-          panel.classList.remove('vm-view-enter');
+          panel.classList.remove('ed-view-enter');
           void panel.offsetWidth;
-          panel.classList.add('vm-view-enter');
+          panel.classList.add('ed-view-enter');
         }
         onViewSwitched(view);
-        if (view === 'home' && micro) {
-          setTimeout(function () {
-            micro.bindTiltCards();
-            micro.bindScrollReveals();
-          }, 120);
+        if (view === 'home' && inter) {
+          setTimeout(inter.bindReveals, 100);
         }
       } catch (e) {}
       return res;
@@ -950,38 +861,34 @@
 
   function bootstrap() {
     if (typeof window.Vue === 'undefined' || !window.Vue.createApp) {
-      console.warn('[vue-motion] Vue 3 runtime 未加载，跳过动态增强挂载');
+      console.warn('[editorial-vue] Vue 3 runtime 未加载');
       return;
     }
 
     var prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var savedMode = '';
-    try { savedMode = localStorage.getItem('zhiyan_motion_mode') || ''; } catch (e) {}
-    var initialMode = (['enhanced', 'standard', 'reduced'].indexOf(savedMode) >= 0)
-      ? savedMode
-      : (prefersReduced ? 'reduced' : 'enhanced');
-
+    var saved = '';
+    try { saved = localStorage.getItem('zhiyan_motion_mode') || ''; } catch (e) {}
+    var initialMode = saved === 'reduced' ? 'reduced' : (prefersReduced ? 'reduced' : 'editorial');
     var motionState = { mode: initialMode };
 
     function applyMotionClass(mode) {
-      document.body.classList.toggle('vm-motion-on', mode !== 'reduced');
-      document.body.classList.toggle('vm-motion-enhanced', mode === 'enhanced');
-      document.body.classList.toggle('vm-motion-reduced', mode === 'reduced');
+      document.body.classList.toggle('ed-motion-on', mode !== 'reduced');
+      document.body.classList.toggle('ed-motion-reduced', mode === 'reduced');
     }
     applyMotionClass(initialMode);
 
-    var overlay = mountVueGlobalOverlay(window.Vue, motionState, applyMotionClass);
+    var overlay = mountVueEditorialOverlay(window.Vue, motionState, applyMotionClass);
     var pushToast = overlay ? overlay.pushToast : function () {};
 
-    mountVueMatrixLab(window.Vue, pushToast);
-    initHeroDynamicAtmosphere(motionState);
-    var micro = initMicroInteractions(motionState);
+    mountVueMatrixPlate(window.Vue, pushToast);
+    initEditorialDraftingCanvas(motionState);
+    var inter = initEditorialInteractions();
     hookViewTransitions(motionState, function (v) {
-      if (overlay) overlay.triggerRouteShimmer(v);
-    }, micro);
+      if (overlay) overlay.triggerRouteGlide(v);
+    }, inter);
 
     window.ZhiyanMotion = {
-      version: '1.0.0-vue3',
+      version: '2.0.0-editorial-vue3',
       vueVersion: window.Vue.version || '3',
       toast: pushToast,
       getMode: function () { return motionState.mode; }
