@@ -1,20 +1,22 @@
 /**
- * 秩研 Agent · Vue 3 牛津学术暖纸墨印 + 中心星图动态交互层 (js/vue-motion-app.js)
+ * 秩研 Agent · Vue 3 动态星状功能导航 + 牛津学术暖纸墨印层 (js/vue-motion-app.js)
  *
- * 模块：
- * 1. 首页工程制图坐标辅助线层（低饱和度阻尼跟随，零光球、零噪点）
- * 2. Vue 3 中心学术功能星图枢纽（#vue-star-hub-root）：12 颗核心功能星宿按双轨星图排布，
- *    含星宿连线高亮、四象限星域筛选、实时星表导览面板与一键直达全站模块
- * 3. Vue 3 交互式学术图版（#vue-matrix-lab-root）：二维线性变换、特征不变直线与行列式面积实验
- * 4. Vue 3 极简书签索引栏、Ctrl+K 学术目录检索面板（<Transition>）与铅字墨条提示栈（<TransitionGroup>）
- * 5. 纸面切页与章节渐显编排器（挂接 App.switchView）
+ * 架构亮点：
+ * 1. 动态星状功能导航取代传统左侧竖向侧边栏（默认启用全宽居中学术画布，保留一键切回传统列表侧栏）：
+ *    - 收录原侧边栏全部 16 项功能键（4 颗内环主星 + 12 颗外环星宿），构成双轨动态运转星盘；
+ *    - 60fps 双向缓速公转（内环顺时针 / 外环逆时针），鼠标悬停星盘自动平滑制动、支持鼠标拖拽旋盘；
+ *    - 悬停任一星宿时，中心主星向该星射出星芒射线并点亮星宿连线，右侧星表导览实时联动；
+ *    - 顶部极简学术导航栏提供「✦ 星状功能导航（Alt+S）」，在任意子页面均可一键绽放全屏动态星状导航盘。
+ * 2. Vue 3 交互式学术图版（#vue-matrix-lab-root）：二维线性变换、特征不变直线与行列式面积实验。
+ * 3. Vue 3 快捷目录检索（Ctrl+K）、极简书签栏与铅字墨条提示栈。
+ * 4. 内置 KaTeX auto-render 隔离保护（.ed-vue-root），确保 Vue 3 虚拟 DOM 零冲突。
  */
 (function () {
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
 
   var VIEW_META = [
-    { code: '§01', id: 'home', title: '首页总览', desc: '导言刊头、中心功能星图与二维线性变换图版', group: '目录' },
-    { code: '§02', id: 'chat', title: '智能问答助教', desc: '分步推导、依据溯源与对话式答疑', group: '学习' },
+    { code: '§01', id: 'home', title: '首页总览', desc: '导言刊头、动态功能星图与二维线性变换图版', group: '目录' },
+    { code: '§02', id: 'chat', title: '智能问答', desc: '分步推导、依据溯源与对话式答疑', group: '学习' },
     { code: '§03', id: 'knowledge', title: '知识体系', desc: '对齐同济版《线性代数》六章核心定义与定理', group: '学习' },
     { code: '§04', id: 'topology', title: '知识点拓扑图谱', desc: '概念前置依赖网络与知识链路图', group: '学习' },
     { code: '§05', id: 'resources', title: '教学资源', desc: '自编样卷、讲义摘要与参考材料', group: '学习' },
@@ -25,130 +27,119 @@
     { code: '§10', id: 'quiz', title: '测试中心', desc: '分章节测验与综合自适应测评', group: '巩固' },
     { code: '§11', id: 'practice', title: '练习题库', desc: '按知识点专项练习与解析核对', group: '巩固' },
     { code: '§12', id: 'mistakes', title: '错题本', desc: '错题归因、消灭率追踪与薄弱前置链', group: '巩固' },
-    { code: '§13', id: 'review', title: '每日复习', desc: '间隔重复复习计划与遗忘曲线提醒', group: '巩固' },
+    { code: '§13', id: 'review', title: '复习计划', desc: '间隔重复复习计划与遗忘曲线提醒', group: '巩固' },
     { code: '§14', id: 'student', title: '学习画像', desc: '多维能力雷达与知识点掌握热力图', group: '记录' },
     { code: '§15', id: 'history', title: '问答历史', desc: '按会话回溯历次推导与收藏条目', group: '记录' },
-    { code: '§16', id: 'friends', title: '学习社区', desc: '同伴讨论、小组交流与学习动态', group: '记录' },
-    { code: '§17', id: 'effects', title: '效果演示', desc: '典型题型可验证求解全流程样例', group: '目录' }
+    { code: '§16', id: 'friends', title: '好友与私信', desc: '同伴讨论、小组交流与学习动态', group: '我的' },
+    { code: '§17', id: 'profile', title: '个人空间', desc: '个人资料、学习档案与账号设置', group: '我的' },
+    { code: '§18', id: 'effects', title: '效果演示', desc: '典型题型可验证求解全流程样例', group: '目录' }
   ];
 
-  // ---------- 中心学术星图数据模型（12 星宿：4 内环主星 + 8 外环辅星） ----------
+  // ---------- 全量 16 项原侧边栏功能星宿（4 内环主星 + 12 外环星宿） ----------
   var STAR_DOMAINS = [
-    { key: 'all', label: '全部星域' },
-    { key: 'study', label: '研习体系' },
-    { key: 'compute', label: '符号演算' },
-    { key: 'practice', label: '练习巩固' },
-    { key: 'record', label: '学情画像' }
+    { key: 'all', label: '全部星域 · 16' },
+    { key: 'study', label: '学习体系' },
+    { key: 'compute', label: '计算探索' },
+    { key: 'practice', label: '测试巩固' },
+    { key: 'mine', label: '画像与我的' }
   ];
 
   var STAR_NODES = [
-    // 内环 · 核心主星（r = 104）
+    // 内环 · 4 颗核心主星（r = 104，间距 90°）
     {
-      id: 'knowledge', code: '§03', name: '知识体系', orbit: 'inner', angle: -135, domain: 'study', domainLabel: '研习星域',
+      id: 'knowledge', code: '§03', name: '知识体系', orbit: 'inner', baseAngle: -135, domain: 'study', domainLabel: '学习体系',
       summary: '完整覆盖同济版《线性代数》六章 48 个核心知识点，含定义、定理证明脉络与典型反例对照。',
-      capability: '6 章结构化讲义 · 定理溯源', role: '学科概念基石',
-      labelPos: 'top'
+      capability: '6 章结构化讲义 · 定理溯源', role: '学科概念基石'
     },
     {
-      id: 'chat', code: '§02', name: '智能问答', orbit: 'inner', angle: -45, domain: 'study', domainLabel: '研习星域',
+      id: 'chat', code: '§02', name: '智能问答', orbit: 'inner', baseAngle: -45, domain: 'study', domainLabel: '学习体系',
       summary: '自然语言提问线性代数难题，优先给出明确结论与定理依据，支持分步启发式推导与公式渲染。',
-      capability: '分步推导 · 知识库检索增强', role: '核心交互助教',
-      labelPos: 'top'
+      capability: '分步推导 · 知识库检索增强', role: '核心交互助教'
     },
     {
-      id: 'engine', code: '§08', name: '可验证引擎', orbit: 'inner', angle: 45, domain: 'compute', domainLabel: '演算星域',
+      id: 'engine', code: '§08', name: '可验证引擎', orbit: 'inner', baseAngle: 45, domain: 'compute', domainLabel: '计算探索',
       summary: '符号计算（SymPy）与数值计算（NumPy）双引擎交叉校验，每步恒等式自动回代验证误差。',
-      capability: '符号 + 数值双核验 · 零幻觉计算', role: '计算权威核验',
-      labelPos: 'bottom'
+      capability: '符号 + 数值双核验 · 零幻觉计算', role: '计算权威核验'
     },
     {
-      id: 'visualizer', code: '§07', name: '几何可视化', orbit: 'inner', angle: 135, domain: 'compute', domainLabel: '演算星域',
+      id: 'visualizer', code: '§07', name: '几何可视化', orbit: 'inner', baseAngle: 135, domain: 'compute', domainLabel: '计算探索',
       summary: '将抽象矩阵运算映射为 2D/3D 空间几何变换，直观观察基向量演化、行列式体积缩放与特征方向。',
-      capability: '2D/3D 线性变换 · 特征向量动画', role: '几何直觉引擎',
-      labelPos: 'bottom'
+      capability: '2D/3D 线性变换 · 特征向量动画', role: '几何直觉引擎'
     },
-    // 外环 · 进阶与巩固星宿（r = 192，与内环错开 22.5°）
+    // 外环 · 12 颗扩展星宿（r = 196，均匀间距 30°）
     {
-      id: 'topology', code: '§04', name: '拓扑图谱', orbit: 'outer', angle: -67.5, domain: 'study', domainLabel: '研习星域',
+      id: 'topology', code: '§04', name: '拓扑图谱', orbit: 'outer', baseAngle: -75, domain: 'study', domainLabel: '学习体系',
       summary: '以有向图呈现行列式、矩阵、秩、方程组与特征值之间的前置依赖，一键定位薄弱根因节点。',
-      capability: '概念依赖网络 · 溯源诊断', role: '知识结构全景',
-      labelPos: 'top'
+      capability: '概念依赖网络 · 溯源诊断', role: '知识结构全景'
     },
     {
-      id: 'tools', code: '§06', name: '计算工具', orbit: 'outer', angle: -22.5, domain: 'compute', domainLabel: '演算星域',
+      id: 'resources', code: '§05', name: '教学资源', orbit: 'outer', baseAngle: -45, domain: 'study', domainLabel: '学习体系',
+      summary: '汇聚自编线性代数样卷、核心公式速查、对比实验报告与离线安装包下载中心。',
+      capability: '自编样卷 · 讲义资料库', role: '延伸文献支持'
+    },
+    {
+      id: 'tools', code: '§06', name: '计算工具', orbit: 'outer', baseAngle: -15, domain: 'compute', domainLabel: '计算探索',
       summary: '提供 16+ 项常用矩阵与向量在线运算工具：初等行变换、求逆、伴随矩阵、解空间基与正交化。',
-      capability: '16+ 矩阵运算器 · 步骤清晰', role: '日常演草工具',
-      labelPos: 'right'
+      capability: '16+ 矩阵运算器 · 步骤清晰', role: '日常演草工具'
     },
     {
-      id: 'workflow', code: '§09', name: '智能工作流', orbit: 'outer', angle: 22.5, domain: 'compute', domainLabel: '演算星域',
+      id: 'workflow', code: '§09', name: '智能工作流', orbit: 'outer', baseAngle: 15, domain: 'compute', domainLabel: '计算探索',
       summary: '围绕拍图识题、分步诊断与同类变式出题构建自动化求解闭环，适合考前集中突破。',
-      capability: '识图解题 · 步骤批改 · 变式题', role: '复合任务编排',
-      labelPos: 'right'
+      capability: '识图解题 · 步骤批改 · 变式题', role: '复合任务编排'
     },
     {
-      id: 'quiz', code: '§10', name: '测试中心', orbit: 'outer', angle: 67.5, domain: 'practice', domainLabel: '巩固星域',
+      id: 'quiz', code: '§10', name: '测试中心', orbit: 'outer', baseAngle: 45, domain: 'practice', domainLabel: '测试巩固',
       summary: '支持入门自适应诊断、分章节限时测验与综合组卷，迅速摸清知识盲区与掌握层次。',
-      capability: '自适应入门诊断 · 智能组卷', role: '水平评测入口',
-      labelPos: 'bottom'
+      capability: '自适应入门诊断 · 智能组卷', role: '水平评测入口'
     },
     {
-      id: 'practice', code: '§11', name: '练习题库', orbit: 'outer', angle: 112.5, domain: 'practice', domainLabel: '巩固星域',
+      id: 'practice', code: '§11', name: '练习题库', orbit: 'outer', baseAngle: 75, domain: 'practice', domainLabel: '测试巩固',
       summary: '按章节与题型精选 140+ 道线性代数典型习题，作答即反馈解析并将错题自动沉淀至错题本。',
-      capability: '140+ 精选习题 · 即时解析', role: '定向刷题巩固',
-      labelPos: 'bottom'
+      capability: '140+ 精选习题 · 即时解析', role: '定向刷题巩固'
     },
     {
-      id: 'mistakes', code: '§12', name: '错题本', orbit: 'outer', angle: 157.5, domain: 'practice', domainLabel: '巩固星域',
+      id: 'mistakes', code: '§12', name: '错题本', orbit: 'outer', baseAngle: 105, domain: 'practice', domainLabel: '测试巩固',
       summary: '自动归类高频失误知识点、计算错题消灭率并生成前置补救顺序，帮助彻底消灭薄弱环节。',
-      capability: '错题归因 · 消灭率统计', role: '漏洞修复台账',
-      labelPos: 'left'
+      capability: '错题归因 · 消灭率统计', role: '漏洞修复台账'
     },
     {
-      id: 'review', code: '§13', name: '每日复习', orbit: 'outer', angle: 202.5, domain: 'practice', domainLabel: '巩固星域',
+      id: 'review', code: '§13', name: '复习计划', orbit: 'outer', baseAngle: 135, domain: 'practice', domainLabel: '测试巩固',
       summary: '依据艾宾浩斯遗忘曲线安排每日复习队列，把容易遗忘的定理与题型推送到最佳复习节点。',
-      capability: '间隔重复调度 · 连续打卡', role: '长期记忆引擎',
-      labelPos: 'left'
+      capability: '间隔重复调度 · 连续打卡', role: '长期记忆引擎'
     },
     {
-      id: 'student', code: '§14', name: '学习画像', orbit: 'outer', angle: 247.5, domain: 'record', domainLabel: '画像星域',
-      summary: '基于问答与练习轨迹构建多维学习画像、章节掌握热力图与个性化学习路径推荐。',
-      capability: '能力雷达 · 掌握度热力图', role: '学情诊断中心',
-      labelPos: 'top'
+      id: 'student', code: '§14', name: '学习画像', orbit: 'outer', baseAngle: 165, domain: 'mine', domainLabel: '画像与我的',
+      summary: '基于问答与练习轨迹构建八维学习画像、章节掌握热力图与个性化学习路径推荐。',
+      capability: '能力雷达 · 掌握度热力图', role: '学情诊断中心'
+    },
+    {
+      id: 'history', code: '§15', name: '问答历史', orbit: 'outer', baseAngle: 195, domain: 'mine', domainLabel: '画像与我的',
+      summary: '按完整对话会话回溯历史提问、公式推导与题目收藏，支持关键字检索与继续追问。',
+      capability: '会话归档 · 收藏检索', role: '学习轨迹记录'
+    },
+    {
+      id: 'profile', code: '§17', name: '个人空间', orbit: 'outer', baseAngle: 225, domain: 'mine', domainLabel: '画像与我的',
+      summary: '管理个人资料、账号安全、学习目标偏好与个性化学习节奏配置。',
+      capability: '资料设置 · 账号管理', role: '个人档案中心'
+    },
+    {
+      id: 'friends', code: '§16', name: '好友与私信', orbit: 'outer', baseAngle: 255, domain: 'mine', domainLabel: '画像与我的',
+      summary: '添加线代学习同伴、组建讨论小组、分享解题笔记与学习动态。',
+      capability: '学习伙伴 · 群组讨论', role: '同伴协作空间'
     }
   ];
 
-  // 星宿连线（表达学科模块之间的天然逻辑关联）
   var STAR_EDGES = [
-    // 内环核心四星构成稳固学术方阵
-    ['knowledge', 'chat'],
-    ['chat', 'engine'],
-    ['engine', 'visualizer'],
-    ['visualizer', 'knowledge'],
-    // 研习星座
-    ['knowledge', 'topology'],
-    ['topology', 'chat'],
-    ['knowledge', 'student'],
-    // 演算星座
-    ['chat', 'tools'],
-    ['tools', 'engine'],
-    ['engine', 'workflow'],
-    ['workflow', 'quiz'],
-    // 巩固与画像星座
-    ['visualizer', 'practice'],
-    ['quiz', 'practice'],
-    ['practice', 'mistakes'],
-    ['mistakes', 'review'],
-    ['review', 'student'],
-    ['student', 'topology']
-  ];
-
-  var SUB_LINKS = [
-    { id: 'resources', label: '教学资源' },
-    { id: 'history', label: '问答历史' },
-    { id: 'friends', label: '学习社区' },
-    { id: 'profile', label: '个人空间' },
-    { id: 'effects', label: '效果演示' }
+    // 内环核心四星
+    ['knowledge', 'chat'], ['chat', 'engine'], ['engine', 'visualizer'], ['visualizer', 'knowledge'],
+    // 学习星域连线
+    ['knowledge', 'topology'], ['topology', 'resources'], ['resources', 'chat'], ['topology', 'chat'],
+    // 计算星域连线
+    ['chat', 'tools'], ['tools', 'engine'], ['engine', 'workflow'], ['tools', 'workflow'],
+    // 测试巩固星域连线
+    ['visualizer', 'practice'], ['workflow', 'quiz'], ['quiz', 'practice'], ['practice', 'mistakes'], ['mistakes', 'review'],
+    // 画像与我的星域连线
+    ['review', 'student'], ['student', 'history'], ['history', 'profile'], ['profile', 'friends'], ['friends', 'topology'], ['student', 'knowledge']
   ];
 
   var QUICK_PROMPTS = [
@@ -182,10 +173,16 @@
     return Math.abs(r) < 5e-4 ? '0' : String(r);
   }
 
+  function readCachedUser() {
+    try {
+      var u = JSON.parse(localStorage.getItem('la_tutor_user') || 'null');
+      if (u && (u.nickname || u.username)) return u;
+    } catch (e) {}
+    return null;
+  }
+
   function jumpToChatWithPrompt(promptText) {
-    if (window.App && typeof App.switchView === 'function') {
-      App.switchView('chat');
-    }
+    if (window.App && typeof App.switchView === 'function') App.switchView('chat');
     setTimeout(function () {
       var input = document.getElementById('chat-input');
       if (input) {
@@ -199,7 +196,397 @@
     }, 180);
   }
 
-  // ---------- 1. 首页工程制图坐标辅助线 ----------
+  // ---------- 0. 防止 KaTeX auto-render 破坏 Vue 3 Fragment 锚点 ----------
+  function protectVueFromKatex() {
+    function wrapRenderMath() {
+      if (typeof window.renderMathInElement === 'function' && !window.renderMathInElement._edProtected) {
+        var origRmi = window.renderMathInElement;
+        var wrapped = function (el, opts) {
+          var nextOpts = Object.assign({}, opts || {});
+          var ignored = Array.isArray(nextOpts.ignoredClasses) ? nextOpts.ignoredClasses.slice() : [];
+          if (ignored.indexOf('ed-vue-root') < 0) ignored.push('ed-vue-root');
+          nextOpts.ignoredClasses = ignored;
+          return origRmi(el, nextOpts);
+        };
+        wrapped._edProtected = true;
+        window.renderMathInElement = wrapped;
+      }
+    }
+    wrapRenderMath();
+    if (window.App && typeof App.renderLatexInElement === 'function' && !App.renderLatexInElement._edProtected) {
+      var origLatex = App.renderLatexInElement.bind(App);
+      var wrappedLatex = function (el) {
+        wrapRenderMath();
+        return origLatex(el);
+      };
+      wrappedLatex._edProtected = true;
+      App.renderLatexInElement = wrappedLatex;
+    }
+  }
+
+  // ---------- 1. 可复用 Vue 3 动态星状导航组件（首页中枢 & 全屏星状菜单共用） ----------
+  function createStarConstellationComponent(Vue, motionState, pushToast) {
+    var CX = 360, CY = 280, R_IN = 104, R_OUT = 196, R_BEZEL = 248;
+
+    var bezelTicks = [];
+    for (var deg = 0; deg < 360; deg += 5) {
+      var rd = (deg * Math.PI) / 180;
+      var major = deg % 30 === 0;
+      var r1 = R_BEZEL - (major ? 8 : 3.5);
+      bezelTicks.push({
+        x1: CX + Math.cos(rd) * r1,
+        y1: CY + Math.sin(rd) * r1,
+        x2: CX + Math.cos(rd) * R_BEZEL,
+        y2: CY + Math.sin(rd) * R_BEZEL,
+        major: major
+      });
+    }
+
+    // 8 芒背景罗盘射线
+    var compassRays = [];
+    for (var k = 0; k < 8; k++) {
+      var a = (k * Math.PI) / 4;
+      compassRays.push({
+        x1: CX + Math.cos(a) * 44,
+        y1: CY + Math.sin(a) * 44,
+        x2: CX + Math.cos(a) * R_BEZEL,
+        y2: CY + Math.sin(a) * R_BEZEL,
+        cardinal: k % 2 === 0
+      });
+    }
+
+    function starPath(cx, cy, rOuter, rInner, points) {
+      var n = points || 4;
+      var pts = [];
+      for (var i = 0; i < n * 2; i++) {
+        var ang = (i * Math.PI) / n - Math.PI / 2;
+        var rr = i % 2 === 0 ? rOuter : rInner;
+        pts.push((cx + Math.cos(ang) * rr).toFixed(1) + ',' + (cy + Math.sin(ang) * rr).toFixed(1));
+      }
+      return 'M' + pts.join(' L') + ' Z';
+    }
+
+    return {
+      name: 'StarConstellation',
+      props: {
+        mode: { type: String, default: 'home' }, // 'home' | 'overlay'
+        currentView: { type: String, default: 'home' }
+      },
+      emits: ['navigate', 'close'],
+      setup: function (props, emitCtx) {
+        var ref = Vue.ref;
+        var computed = Vue.computed;
+        var onMounted = Vue.onMounted;
+        var onBeforeUnmount = Vue.onBeforeUnmount;
+
+        var activeDomain = ref('all');
+        var activeStarId = ref('chat');
+        var orbitRunning = ref(motionState.mode !== 'reduced');
+        var isHovered = ref(false);
+        var isDragging = ref(false);
+        var innerOffset = ref(0);
+        var outerOffset = ref(0);
+        var speedScale = 1;
+        var lastTs = 0;
+        var dragLastAngle = 0;
+        var rafId = 0;
+        var svgEl = ref(null);
+
+        function tick(ts) {
+          rafId = requestAnimationFrame(tick);
+          if (!lastTs) { lastTs = ts; return; }
+          var dt = Math.min(0.05, (ts - lastTs) / 1000);
+          lastTs = ts;
+          if (document.hidden || motionState.mode === 'reduced' || !orbitRunning.value || isDragging.value) {
+            return;
+          }
+          // 鼠标悬停在星盘上时平滑制动，避免点击跑偏；移出后柔顺恢复双轨运转
+          var targetSpeed = isHovered.value ? 0 : 1;
+          speedScale += (targetSpeed - speedScale) * 0.14;
+          if (speedScale > 0.004) {
+            innerOffset.value = (innerOffset.value + dt * 4.4 * speedScale) % 360;
+            outerOffset.value = (outerOffset.value - dt * 2.2 * speedScale) % 360;
+          }
+        }
+
+        onMounted(function () {
+          rafId = requestAnimationFrame(tick);
+        });
+        onBeforeUnmount(function () {
+          cancelAnimationFrame(rafId);
+        });
+
+        var dynamicNodes = computed(function () {
+          var inOff = innerOffset.value;
+          var outOff = outerOffset.value;
+          return STAR_NODES.map(function (n) {
+            var deg = n.baseAngle + (n.orbit === 'inner' ? inOff : outOff);
+            var rad = (deg * Math.PI) / 180;
+            var r = n.orbit === 'inner' ? R_IN : R_OUT;
+            var cosA = Math.cos(rad);
+            var sinA = Math.sin(rad);
+            var x = CX + cosA * r;
+            var y = CY + sinA * r;
+
+            // 外向径向标签定位，保证 360° 运转全程不重叠、不裁切
+            var labelR = r + (n.orbit === 'inner' ? 22 : 21);
+            var lx = CX + cosA * labelR;
+            var ly = CY + sinA * labelR + 4;
+            var anchor = 'middle';
+            if (cosA > 0.24) {
+              anchor = 'start';
+              lx = x + (n.orbit === 'inner' ? 16 : 15);
+              ly = y + 4;
+            } else if (cosA < -0.24) {
+              anchor = 'end';
+              lx = x - (n.orbit === 'inner' ? 16 : 15);
+              ly = y + 4;
+            } else if (sinA < 0) {
+              ly = y - (n.orbit === 'inner' ? 16 : 14);
+            } else {
+              ly = y + (n.orbit === 'inner' ? 22 : 20);
+            }
+
+            return Object.assign({}, n, { x: x, y: y, lx: lx, ly: ly, anchor: anchor });
+          });
+        });
+
+        var nodeMap = computed(function () {
+          var map = {};
+          dynamicNodes.value.forEach(function (n) { map[n.id] = n; });
+          return map;
+        });
+
+        var innerNodes = computed(function () {
+          return dynamicNodes.value.filter(function (n) { return n.orbit === 'inner'; });
+        });
+
+        var activeStar = computed(function () {
+          return nodeMap.value[activeStarId.value] || dynamicNodes.value[1];
+        });
+
+        var neighborIds = computed(function () {
+          var id = activeStarId.value;
+          var set = {};
+          STAR_EDGES.forEach(function (e) {
+            if (e[0] === id) set[e[1]] = true;
+            if (e[1] === id) set[e[0]] = true;
+          });
+          return set;
+        });
+
+        var activeNeighbors = computed(function () {
+          var map = nodeMap.value;
+          return Object.keys(neighborIds.value).map(function (k) { return map[k]; }).filter(Boolean);
+        });
+
+        var edges = computed(function () {
+          var sel = activeStarId.value;
+          var dom = activeDomain.value;
+          var map = nodeMap.value;
+          return STAR_EDGES.map(function (pair, idx) {
+            var a = map[pair[0]];
+            var b = map[pair[1]];
+            var isIncident = pair[0] === sel || pair[1] === sel;
+            var domMatch = dom === 'all' || a.domain === dom || b.domain === dom;
+            return {
+              key: idx,
+              x1: a.x, y1: a.y, x2: b.x, y2: b.y,
+              highlight: isIncident,
+              dim: !isIncident && !domMatch
+            };
+          });
+        });
+
+        function isStarDimmed(node) {
+          if (activeDomain.value === 'all') return false;
+          if (node.id === activeStarId.value) return false;
+          return node.domain !== activeDomain.value;
+        }
+
+        function focusStar(node) {
+          activeStarId.value = node.id;
+        }
+
+        function enterStar(node) {
+          activeStarId.value = node.id;
+          if (window.App && typeof App.switchView === 'function') {
+            App.switchView(node.id);
+          }
+          emitCtx.emit('navigate', node.id);
+        }
+
+        function onCenterClick() {
+          if (props.mode === 'overlay') {
+            if (window.App && typeof App.switchView === 'function') App.switchView('home');
+            emitCtx.emit('navigate', 'home');
+            return;
+          }
+          activeDomain.value = 'all';
+          pushToast('已重置星域筛选，展示全部 16 项功能星宿', 'info');
+        }
+
+        function selectDomain(key) {
+          activeDomain.value = key;
+          if (key !== 'all') {
+            var first = dynamicNodes.value.find(function (n) { return n.domain === key; });
+            if (first) activeStarId.value = first.id;
+          }
+        }
+
+        function toggleOrbit() {
+          orbitRunning.value = !orbitRunning.value;
+          pushToast(orbitRunning.value ? '已启动动态星轨公转' : '已暂停星轨公转', 'info');
+        }
+
+        function openDiag() {
+          if (window.App && typeof App.switchView === 'function') {
+            App.switchView('quiz');
+            setTimeout(function () {
+              if (window.QuizUI && typeof QuizUI.startAdaptiveQuiz === 'function') QuizUI.startAdaptiveQuiz();
+            }, 160);
+          }
+          emitCtx.emit('close');
+        }
+
+        // 拖拽旋转星盘
+        function pointerAngle(e) {
+          if (!svgEl.value) return 0;
+          var rect = svgEl.value.getBoundingClientRect();
+          var cx = rect.left + rect.width / 2;
+          var cy = rect.top + rect.height / 2;
+          return (Math.atan2(e.clientY - cy, e.clientX - cx) * 180) / Math.PI;
+        }
+
+        function onPointerDown(e) {
+          if (e.target && e.target.closest && e.target.closest('.ed-star-node')) return;
+          isDragging.value = true;
+          dragLastAngle = pointerAngle(e);
+        }
+
+        function onPointerMove(e) {
+          if (!isDragging.value) return;
+          var cur = pointerAngle(e);
+          var delta = cur - dragLastAngle;
+          if (delta > 180) delta -= 360;
+          if (delta < -180) delta += 360;
+          dragLastAngle = cur;
+          outerOffset.value = (outerOffset.value + delta) % 360;
+          innerOffset.value = (innerOffset.value - delta * 0.6) % 360;
+        }
+
+        function onPointerUp() {
+          isDragging.value = false;
+        }
+
+        return {
+          domains: STAR_DOMAINS,
+          activeDomain: activeDomain,
+          activeStarId: activeStarId,
+          activeStar: activeStar,
+          activeNeighbors: activeNeighbors,
+          neighborIds: neighborIds,
+          dynamicNodes: dynamicNodes,
+          innerNodes: innerNodes,
+          edges: edges,
+          bezelTicks: bezelTicks,
+          compassRays: compassRays,
+          orbitRunning: orbitRunning,
+          isHovered: isHovered,
+          isDragging: isDragging,
+          svgEl: svgEl,
+          isStarDimmed: isStarDimmed,
+          focusStar: focusStar,
+          enterStar: enterStar,
+          onCenterClick: onCenterClick,
+          selectDomain: selectDomain,
+          toggleOrbit: toggleOrbit,
+          openDiag: openDiag,
+          onPointerDown: onPointerDown,
+          onPointerMove: onPointerMove,
+          onPointerUp: onPointerUp,
+          starPath: starPath
+        };
+      },
+      template:
+        '<div>' +
+          '<div class="home-section-head" v-if="mode === \'home\'">' +
+            '<h2>图 0 · 动态星状功能导航（全站 16 项功能）</h2>' +
+            '<div class="ed-star-header-right">' +
+              '<button v-for="d in domains" :key="d.key" type="button" class="ed-star-filter-btn" :class="{ active: activeDomain === d.key }" @click="selectDomain(d.key)">{{ d.label }}</button>' +
+            '</div>' +
+          '</div>' +
+          '<div v-else style="display:flex;justify-content:center;gap:6px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--ed-rule);background:var(--ed-paper);">' +
+            '<button v-for="d in domains" :key="d.key" type="button" class="ed-star-filter-btn" :class="{ active: activeDomain === d.key }" @click="selectDomain(d.key)">{{ d.label }}</button>' +
+          '</div>' +
+          '<div class="ed-star-shell">' +
+            '<div class="ed-star-stage" @mouseenter="isHovered = true" @mouseleave="isHovered = false; onPointerUp()">' +
+              '<svg ref="svgEl" class="ed-star-svg is-draggable" :class="{ \'is-dragging\': isDragging }" viewBox="0 0 720 560" role="img" aria-label="秩研动态星状功能导航盘" @mousedown="onPointerDown" @mousemove="onPointerMove" @mouseup="onPointerUp">' +
+                '<!-- 外框天球经纬圆与 8 芒星骨 -->' +
+                '<circle cx="360" cy="280" r="248" fill="none" stroke="rgba(138,107,47,0.34)" stroke-width="1" />' +
+                '<circle cx="360" cy="280" r="241" fill="none" stroke="rgba(22,50,79,0.12)" stroke-width="0.8" />' +
+                '<line v-for="(tk, i) in bezelTicks" :key="\'tk-\' + i" :x1="tk.x1" :y1="tk.y1" :x2="tk.x2" :y2="tk.y2" :stroke="tk.major ? \'rgba(138,107,47,0.52)\' : \'rgba(138,107,47,0.22)\'" :stroke-width="tk.major ? 1.2 : 0.8" />' +
+                '<line v-for="(ry, rIdx) in compassRays" :key="\'ry-\' + rIdx" :x1="ry.x1" :y1="ry.y1" :x2="ry.x2" :y2="ry.y2" :stroke="ry.cardinal ? \'rgba(22,50,79,0.12)\' : \'rgba(138,107,47,0.11)\'" :stroke-dasharray="ry.cardinal ? \'\' : \'3 4\'" stroke-width="0.9" />' +
+                '<!-- 双层动态运行轨道 -->' +
+                '<circle cx="360" cy="280" r="196" fill="none" stroke="rgba(138,107,47,0.30)" stroke-dasharray="4 5" stroke-width="1" />' +
+                '<circle cx="360" cy="280" r="104" fill="none" stroke="rgba(22,50,79,0.22)" stroke-width="1" />' +
+                '<!-- 中心星芒射线：连向当前聚焦星宿 -->' +
+                '<line class="ed-star-ray-active" x1="360" y1="280" :x2="activeStar.x" :y2="activeStar.y" stroke="#8C2D23" stroke-width="1.6" stroke-dasharray="3 2" />' +
+                '<!-- 中心至内环 4 主星引力连线 -->' +
+                '<line v-for="n in innerNodes" :key="\'sp-\' + n.id" x1="360" y1="280" :x2="n.x" :y2="n.y" :stroke="activeStarId === n.id ? \'#8C2D23\' : \'rgba(22,50,79,0.18)\'" :stroke-width="activeStarId === n.id ? 1.5 : 0.9" />' +
+                '<!-- 星宿关联连线 -->' +
+                '<line v-for="e in edges" :key="\'ed-\' + e.key" class="ed-star-edge" :x1="e.x1" :y1="e.y1" :x2="e.x2" :y2="e.y2" :stroke="e.highlight ? \'#8A6B2F\' : \'#16324F\'" :stroke-opacity="e.highlight ? 0.85 : (e.dim ? 0.05 : 0.16)" :stroke-width="e.highlight ? 1.6 : 0.9" />' +
+                '<!-- 中心八芒星主枢纽 -->' +
+                '<g class="ed-star-node" @click="onCenterClick" style="cursor:pointer;">' +
+                  '<path :d="starPath(360, 280, 44, 24, 8)" fill="rgba(138,107,47,0.08)" stroke="rgba(138,107,47,0.42)" stroke-width="1" />' +
+                  '<circle cx="360" cy="280" r="34" fill="#FDFCF9" stroke="#16324F" stroke-width="1.6" />' +
+                  '<circle cx="360" cy="280" r="29" fill="none" stroke="#8A6B2F" stroke-dasharray="2 2" stroke-width="0.9" />' +
+                  '<text x="360" y="277" text-anchor="middle" style="font-family:var(--ed-serif);font-size:15px;font-weight:700;fill:#16324F;">{{ mode === "overlay" ? "首页" : "秩研" }}</text>' +
+                  '<text x="360" y="292" text-anchor="middle" style="font-family:var(--ed-mono);font-size:8.5px;letter-spacing:0.12em;fill:#8A6B2F;">{{ mode === "overlay" ? "RETURN" : "16 STARS" }}</text>' +
+                '</g>' +
+                '<!-- 16 颗动态公转星状功能键 -->' +
+                '<g v-for="n in dynamicNodes" :key="n.id" class="ed-star-node" :class="{ \'is-dimmed\': isStarDimmed(n) }" @mouseenter="focusStar(n)" @focus="focusStar(n)" @click="enterStar(n)" tabindex="0" role="button" :aria-label="\'进入\' + n.name">' +
+                  '<circle class="ed-star-halo" :cx="n.x" :cy="n.y" :r="activeStarId === n.id ? (n.orbit === \'inner\' ? 19 : 15) : (neighborIds[n.id] ? 13 : 9.5)" :fill="activeStarId === n.id ? \'rgba(140,45,35,0.10)\' : \'transparent\'" :stroke="activeStarId === n.id ? \'#8C2D23\' : (neighborIds[n.id] ? \'#8A6B2F\' : \'rgba(22,50,79,0.22)\')" :stroke-width="activeStarId === n.id ? 1.4 : 0.9" />' +
+                  '<path v-if="n.orbit === \'inner\'" :d="starPath(n.x, n.y, activeStarId === n.id ? 10.5 : 8.5, 3.6, 4)" :fill="activeStarId === n.id ? \'#8C2D23\' : \'#16324F\'" />' +
+                  '<path v-else :d="starPath(n.x, n.y, activeStarId === n.id ? 7.5 : 5.6, 2.5, 4)" :fill="activeStarId === n.id ? \'#8C2D23\' : (neighborIds[n.id] ? \'#8A6B2F\' : \'#16324F\')" />' +
+                  '<text :x="n.lx" :y="n.ly" :text-anchor="n.anchor" class="ed-star-label" :class="{ \'is-primary\': n.orbit === \'inner\' }" :style="activeStarId === n.id ? \'fill:#8C2D23;\' : \'\'">{{ n.name }}</text>' +
+                '</g>' +
+              '</svg>' +
+              '<div class="ed-star-chart-foot">' +
+                '<span>悬停即稳停预览 · 拖拽可旋盘 · 单击星宿直达功能</span>' +
+                '<button type="button" class="ed-star-orbit-ctrl" @click="toggleOrbit">{{ orbitRunning ? "暂停星轨" : "运行星轨" }}</button>' +
+              '</div>' +
+            '</div>' +
+            '<aside class="ed-star-inspector" aria-live="polite">' +
+              '<div class="ed-star-kicker">' +
+                '<span>STAR {{ activeStar.code }} · {{ activeStar.domainLabel }}</span>' +
+                '<span class="ed-star-orbit-tag">{{ activeStar.orbit === "inner" ? "内环主星" : "外环星宿" }}</span>' +
+              '</div>' +
+              '<div>' +
+                '<div class="ed-star-title">{{ activeStar.name }}</div>' +
+                '<div class="ed-star-desc">{{ activeStar.summary }}</div>' +
+              '</div>' +
+              '<div class="ed-star-meta-list">' +
+                '<div class="ed-star-meta-row"><span class="ed-star-meta-k">核心能力</span><span class="ed-star-meta-v">{{ activeStar.capability }}</span></div>' +
+                '<div class="ed-star-meta-row"><span class="ed-star-meta-k">体系定位</span><span class="ed-star-meta-v">{{ activeStar.role }}</span></div>' +
+              '</div>' +
+              '<div>' +
+                '<div class="ed-star-neighbors-title">星轨关联功能（点击跳转）</div>' +
+                '<div class="ed-star-neighbors">' +
+                  '<button v-for="nb in activeNeighbors" :key="nb.id" type="button" class="ed-star-neighbor-btn" @mouseenter="focusStar(nb)" @click="enterStar(nb)">{{ nb.code }} {{ nb.name }}</button>' +
+                '</div>' +
+              '</div>' +
+              '<div class="ed-star-cta-row">' +
+                '<button type="button" class="ed-btn primary" @click="enterStar(activeStar)">进入「{{ activeStar.name }}」 →</button>' +
+                '<button type="button" class="ed-btn" @click="openDiag">入门诊断</button>' +
+              '</div>' +
+            '</aside>' +
+          '</div>' +
+        '</div>'
+    };
+  }
+
+  // ---------- 2. 首页工程制图坐标辅助线 ----------
   function initEditorialDraftingCanvas(motionState) {
     var hero = document.querySelector('.home-hero.home-hero-v2');
     if (!hero || hero.querySelector('.ed-draft-canvas')) return;
@@ -218,7 +605,7 @@
     function resize() {
       var rect = hero.getBoundingClientRect();
       w = Math.max(300, Math.floor(rect.width));
-      h = Math.max(180, Math.floor(rect.height));
+      h = Math.max(160, Math.floor(rect.height));
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.floor(w * dpr);
       canvas.height = Math.floor(h * dpr);
@@ -279,8 +666,8 @@
     requestAnimationFrame(draw);
   }
 
-  // ---------- 2. Vue 3 核心组件：中心学术功能星图枢纽 ----------
-  function mountVueStarHub(Vue, pushToast) {
+  // ---------- 3. 挂载首页中心星状枢纽 ----------
+  function mountHomeStarHub(Vue, StarComp) {
     var home = document.getElementById('view-home');
     if (!home || document.getElementById('vue-star-hub-root')) return;
 
@@ -289,272 +676,90 @@
     section.id = 'vue-star-hub-root';
 
     var hero = home.querySelector('.home-hero');
-    if (hero && hero.nextSibling) {
-      home.insertBefore(section, hero.nextSibling);
-    } else {
-      home.insertBefore(section, home.firstChild);
-    }
-
-    var CX = 340, CY = 260, R_IN = 104, R_OUT = 192, R_BEZEL = 232;
-
-    // 预计算每个星宿坐标与标签定位
-    var computedNodes = STAR_NODES.map(function (n) {
-      var rad = (n.angle * Math.PI) / 180;
-      var r = n.orbit === 'inner' ? R_IN : R_OUT;
-      var x = CX + Math.cos(rad) * r;
-      var y = CY + Math.sin(rad) * r;
-      var lx = x, ly = y, anchor = 'middle', cyCode = y;
-      if (n.labelPos === 'top') {
-        ly = y - (n.orbit === 'inner' ? 18 : 16);
-        cyCode = ly - 13;
-        anchor = 'middle';
-      } else if (n.labelPos === 'bottom') {
-        ly = y + (n.orbit === 'inner' ? 24 : 21);
-        cyCode = ly + 13;
-        anchor = 'middle';
-      } else if (n.labelPos === 'right') {
-        lx = x + 17;
-        ly = y + 4;
-        cyCode = ly + 13;
-        anchor = 'start';
-      } else {
-        lx = x - 17;
-        ly = y + 4;
-        cyCode = ly + 13;
-        anchor = 'end';
-      }
-      return Object.assign({}, n, { x: x, y: y, lx: lx, ly: ly, cyCode: cyCode, anchor: anchor });
-    });
-
-    var nodeById = {};
-    computedNodes.forEach(function (n) { nodeById[n.id] = n; });
-    var innerNodes = computedNodes.filter(function (x) { return x.orbit === 'inner'; });
-
-    // 外圈 72 刻度（每 5° 一条，每 30° 加长）
-    var bezelTicks = [];
-    for (var deg = 0; deg < 360; deg += 5) {
-      var rd = (deg * Math.PI) / 180;
-      var major = deg % 30 === 0;
-      var r1 = R_BEZEL - (major ? 7 : 3.5);
-      var r2 = R_BEZEL;
-      bezelTicks.push({
-        x1: CX + Math.cos(rd) * r1,
-        y1: CY + Math.sin(rd) * r1,
-        x2: CX + Math.cos(rd) * r2,
-        y2: CY + Math.sin(rd) * r2,
-        major: major
-      });
-    }
-
-    var ref = Vue.ref;
-    var computed = Vue.computed;
+    if (hero && hero.nextSibling) home.insertBefore(section, hero.nextSibling);
+    else home.insertBefore(section, home.firstChild);
 
     Vue.createApp({
-      setup: function () {
-        var activeDomain = ref('all');
-        var activeStarId = ref('chat');
-
-        var activeStar = computed(function () {
-          return nodeById[activeStarId.value] || computedNodes[1];
-        });
-
-        var neighborIds = computed(function () {
-          var id = activeStarId.value;
-          var set = {};
-          STAR_EDGES.forEach(function (e) {
-            if (e[0] === id) set[e[1]] = true;
-            if (e[1] === id) set[e[0]] = true;
-          });
-          return set;
-        });
-
-        var activeNeighbors = computed(function () {
-          return Object.keys(neighborIds.value).map(function (k) { return nodeById[k]; }).filter(Boolean);
-        });
-
-        var edges = computed(function () {
-          var sel = activeStarId.value;
-          var dom = activeDomain.value;
-          return STAR_EDGES.map(function (pair, idx) {
-            var a = nodeById[pair[0]];
-            var b = nodeById[pair[1]];
-            var isIncident = pair[0] === sel || pair[1] === sel;
-            var domMatch = dom === 'all' || a.domain === dom || b.domain === dom;
-            return {
-              key: idx,
-              x1: a.x, y1: a.y, x2: b.x, y2: b.y,
-              highlight: isIncident,
-              dim: !isIncident && !domMatch
-            };
-          });
-        });
-
-        function isStarDimmed(node) {
-          if (activeDomain.value === 'all') return false;
-          if (node.id === activeStarId.value) return false;
-          return node.domain !== activeDomain.value;
-        }
-
-        function focusStar(node) {
-          activeStarId.value = node.id;
-        }
-
-        function enterStar(node) {
-          activeStarId.value = node.id;
-          if (window.App && typeof App.switchView === 'function') {
-            App.switchView(node.id);
-          }
-        }
-
-        function selectDomain(key) {
-          activeDomain.value = key;
-          if (key !== 'all') {
-            var first = computedNodes.find(function (n) { return n.domain === key; });
-            if (first) activeStarId.value = first.id;
-          }
-        }
-
-        function openDiag() {
-          if (window.App && typeof App.switchView === 'function') {
-            App.switchView('quiz');
-            setTimeout(function () {
-              if (window.QuizUI && typeof QuizUI.startAdaptiveQuiz === 'function') {
-                QuizUI.startAdaptiveQuiz();
-              }
-            }, 160);
-          }
-        }
-
-        function openSub(id) {
-          if (window.App && typeof App.switchView === 'function') {
-            App.switchView(id);
-          }
-        }
-
-        function resetHub() {
-          activeDomain.value = 'all';
-          pushToast('已重置星域筛选，展示全部 12 项核心功能星宿', 'info');
-        }
-
-        // 生成 4 芒星路径
-        function starPath(cx, cy, rOuter, rInner) {
-          var pts = [];
-          for (var i = 0; i < 8; i++) {
-            var a = (i * Math.PI) / 4;
-            var rr = i % 2 === 0 ? rOuter : rInner;
-            pts.push((cx + Math.cos(a) * rr).toFixed(1) + ',' + (cy + Math.sin(a) * rr).toFixed(1));
-          }
-          return 'M' + pts.join(' L') + ' Z';
-        }
-
-        return {
-          domains: STAR_DOMAINS,
-          activeDomain: activeDomain,
-          activeStarId: activeStarId,
-          activeStar: activeStar,
-          activeNeighbors: activeNeighbors,
-          neighborIds: neighborIds,
-          nodes: computedNodes,
-          innerNodes: innerNodes,
-          edges: edges,
-          bezelTicks: bezelTicks,
-          subLinks: SUB_LINKS,
-          isStarDimmed: isStarDimmed,
-          focusStar: focusStar,
-          enterStar: enterStar,
-          selectDomain: selectDomain,
-          openDiag: openDiag,
-          openSub: openSub,
-          resetHub: resetHub,
-          starPath: starPath
-        };
-      },
-      template:
-        '<div>' +
-          '<div class="home-section-head">' +
-            '<h2>图 0 · 秩研学科功能星图</h2>' +
-            '<div class="ed-star-header-right">' +
-              '<button v-for="d in domains" :key="d.key" type="button" class="ed-star-filter-btn" :class="{ active: activeDomain === d.key }" @click="selectDomain(d.key)">{{ d.label }}</button>' +
-            '</div>' +
-          '</div>' +
-          '<div class="ed-star-shell">' +
-            '<div class="ed-star-stage">' +
-              '<svg class="ed-star-svg" viewBox="0 0 680 520" role="img" aria-label="秩研线性代数中心功能星图">' +
-                '<!-- 外框天球经纬圆与刻度 -->' +
-                '<circle cx="340" cy="260" r="232" fill="none" stroke="rgba(138,107,47,0.32)" stroke-width="1" />' +
-                '<circle cx="340" cy="260" r="226" fill="none" stroke="rgba(22,50,79,0.12)" stroke-width="0.8" />' +
-                '<g class="ed-star-orbit-ring">' +
-                  '<line v-for="(tk, i) in bezelTicks" :key="i" :x1="tk.x1" :y1="tk.y1" :x2="tk.x2" :y2="tk.y2" :stroke="tk.major ? \'rgba(138,107,47,0.52)\' : \'rgba(138,107,47,0.22)\'" :stroke-width="tk.major ? 1.2 : 0.8" />' +
-                  '<circle cx="340" cy="260" r="192" fill="none" stroke="rgba(138,107,47,0.28)" stroke-dasharray="4 5" stroke-width="1" />' +
-                '</g>' +
-                '<!-- 内环轨道与经纬十字线 -->' +
-                '<circle cx="340" cy="260" r="104" fill="none" stroke="rgba(22,50,79,0.22)" stroke-width="1" />' +
-                '<line x1="108" y1="260" x2="572" y2="260" stroke="rgba(22,50,79,0.08)" stroke-width="0.9" />' +
-                '<line x1="340" y1="28" x2="340" y2="492" stroke="rgba(22,50,79,0.08)" stroke-width="0.9" />' +
-                '<!-- 四象限学术注记 -->' +
-                '<text x="48" y="42" class="ed-star-quad-lbl">IV · 学情画像</text>' +
-                '<text x="632" y="42" text-anchor="end" class="ed-star-quad-lbl">I · 研习体系</text>' +
-                '<text x="632" y="492" text-anchor="end" class="ed-star-quad-lbl">II · 符号演算</text>' +
-                '<text x="48" y="492" class="ed-star-quad-lbl">III · 练习巩固</text>' +
-                '<!-- 中心到内环四主星引力线 -->' +
-                '<line v-for="n in innerNodes" :key="\'sp-\' + n.id" x1="340" y1="260" :x2="n.x" :y2="n.y" :stroke="activeStarId === n.id ? \'#16324F\' : \'rgba(22,50,79,0.16)\'" :stroke-width="activeStarId === n.id ? 1.5 : 0.9" stroke-dasharray="2 3" />' +
-                '<!-- 星宿关联连线 -->' +
-                '<line v-for="e in edges" :key="\'ed-\' + e.key" class="ed-star-edge" :x1="e.x1" :y1="e.y1" :x2="e.x2" :y2="e.y2" :stroke="e.highlight ? \'#8A6B2F\' : \'#16324F\'" :stroke-opacity="e.highlight ? 0.85 : (e.dim ? 0.06 : 0.18)" :stroke-width="e.highlight ? 1.7 : 1" />' +
-                '<!-- 中心主星：秩研中枢 -->' +
-                '<g class="ed-star-node" @click="resetHub" style="cursor:pointer;">' +
-                  '<circle cx="340" cy="260" r="38" fill="#FDFCF9" stroke="#16324F" stroke-width="1.5" />' +
-                  '<circle cx="340" cy="260" r="33" fill="none" stroke="#8A6B2F" stroke-dasharray="2 2" stroke-width="0.9" />' +
-                  '<text x="340" y="257" text-anchor="middle" style="font-family:var(--ed-serif);font-size:15px;font-weight:700;fill:#16324F;">秩研</text>' +
-                  '<text x="340" y="272" text-anchor="middle" style="font-family:var(--ed-mono);font-size:8.5px;letter-spacing:0.12em;fill:#8A6B2F;">HUB · 12</text>' +
-                '</g>' +
-                '<!-- 12 颗功能星宿节点 -->' +
-                '<g v-for="n in nodes" :key="n.id" class="ed-star-node" :class="{ \'is-dimmed\': isStarDimmed(n) }" @mouseenter="focusStar(n)" @focus="focusStar(n)" @click="enterStar(n)" tabindex="0" role="button" :aria-label="\'进入\' + n.name">' +
-                  '<circle class="ed-star-halo" :cx="n.x" :cy="n.y" :r="activeStarId === n.id ? (n.orbit === \'inner\' ? 19 : 15) : (neighborIds[n.id] ? 13 : 10)" :fill="activeStarId === n.id ? \'rgba(22,50,79,0.10)\' : \'transparent\'" :stroke="activeStarId === n.id ? \'#8C2D23\' : (neighborIds[n.id] ? \'#8A6B2F\' : \'rgba(22,50,79,0.22)\')" :stroke-width="activeStarId === n.id ? 1.4 : 0.9" />' +
-                  '<path v-if="n.orbit === \'inner\'" :d="starPath(n.x, n.y, activeStarId === n.id ? 10 : 8.5, 3.6)" :fill="activeStarId === n.id ? \'#8C2D23\' : \'#16324F\'" />' +
-                  '<circle v-else :cx="n.x" :cy="n.y" :r="activeStarId === n.id ? 6 : 4.5" :fill="activeStarId === n.id ? \'#8C2D23\' : (neighborIds[n.id] ? \'#8A6B2F\' : \'#16324F\')" stroke="#FDFCF9" stroke-width="1.2" />' +
-                  '<text :x="n.lx" :y="n.ly" :text-anchor="n.anchor" class="ed-star-label" :class="{ \'is-primary\': n.orbit === \'inner\' }" :style="activeStarId === n.id ? \'fill:#8C2D23;\' : \'\'">{{ n.name }}</text>' +
-                  '<text :x="n.lx" :y="n.cyCode" :text-anchor="n.anchor" class="ed-star-code-lbl">{{ n.code }}</text>' +
-                '</g>' +
-              '</svg>' +
-              '<div class="ed-star-chart-foot">' +
-                '<span>悬停预览星宿详情 · 单击直达对应功能模块</span>' +
-                '<span>ATLAS COELESTIS · VUE 3</span>' +
-              '</div>' +
-            '</div>' +
-            '<aside class="ed-star-inspector" aria-live="polite">' +
-              '<div class="ed-star-kicker">' +
-                '<span>STAR {{ activeStar.code }} · {{ activeStar.domainLabel }}</span>' +
-                '<span class="ed-star-orbit-tag">{{ activeStar.orbit === "inner" ? "内环主星" : "外环星宿" }}</span>' +
-              '</div>' +
-              '<div>' +
-                '<div class="ed-star-title">{{ activeStar.name }}</div>' +
-                '<div class="ed-star-desc">{{ activeStar.summary }}</div>' +
-              '</div>' +
-              '<div class="ed-star-meta-list">' +
-                '<div class="ed-star-meta-row"><span class="ed-star-meta-k">核心能力</span><span class="ed-star-meta-v">{{ activeStar.capability }}</span></div>' +
-                '<div class="ed-star-meta-row"><span class="ed-star-meta-k">体系定位</span><span class="ed-star-meta-v">{{ activeStar.role }}</span></div>' +
-              '</div>' +
-              '<div>' +
-                '<div class="ed-star-neighbors-title">星轨关联模块（点击跳转）</div>' +
-                '<div class="ed-star-neighbors">' +
-                  '<button v-for="nb in activeNeighbors" :key="nb.id" type="button" class="ed-star-neighbor-btn" @mouseenter="focusStar(nb)" @click="enterStar(nb)">{{ nb.code }} {{ nb.name }}</button>' +
-                '</div>' +
-              '</div>' +
-              '<div class="ed-star-cta-row">' +
-                '<button type="button" class="ed-btn primary" @click="enterStar(activeStar)">进入「{{ activeStar.name }}」 →</button>' +
-                '<button type="button" class="ed-btn" @click="openDiag">入门诊断</button>' +
-              '</div>' +
-              '<div class="ed-star-sublinks">' +
-                '<span class="ed-star-sublinks-lbl">其他入口：</span>' +
-                '<button v-for="sl in subLinks" :key="sl.id" type="button" class="ed-star-sublink" @click="openSub(sl.id)">{{ sl.label }}</button>' +
-              '</div>' +
-            '</aside>' +
-          '</div>' +
-        '</div>'
+      components: { StarConstellation: StarComp },
+      template: '<StarConstellation mode="home" />'
     }).mount(section);
   }
 
-  // ---------- 3. 首页公式索引条与章节渐显 ----------
+  // ---------- 4. 挂载顶部学术导航栏（取代传统左侧竖向侧边栏头部/角标） ----------
+  function mountEditorialTopbar(Vue, stateRefs, actions) {
+    var main = document.querySelector('.main-content');
+    if (!main || document.getElementById('vue-topbar-root')) return;
+
+    var bar = document.createElement('header');
+    bar.id = 'vue-topbar-root';
+    bar.className = 'ed-vue-root';
+    main.insertBefore(bar, main.firstChild);
+
+    Vue.createApp({
+      setup: function () {
+        var computed = Vue.computed;
+        var currentTitle = computed(function () { return getViewTitle(stateRefs.currentView.value); });
+        var user = stateRefs.user;
+        var starNavMode = stateRefs.starNavMode;
+
+        function goHome() {
+          if (window.App && typeof App.switchView === 'function') App.switchView('home');
+        }
+        function openLogin() {
+          var ov = document.getElementById('welcome-overlay');
+          if (ov) ov.style.display = 'flex';
+        }
+        function doLogout() {
+          if (window.Auth && typeof Auth.logout === 'function') {
+            Auth.logout();
+          } else {
+            try { localStorage.removeItem('la_tutor_token'); localStorage.removeItem('la_tutor_user'); } catch (e) {}
+            location.reload();
+          }
+        }
+        return {
+          currentTitle: currentTitle,
+          user: user,
+          starNavMode: starNavMode,
+          goHome: goHome,
+          openStarOverlay: actions.openStarOverlay,
+          openCmd: actions.openCmd,
+          toggleSidebarMode: actions.toggleSidebarMode,
+          openLogin: openLogin,
+          doLogout: doLogout
+        };
+      },
+      template:
+        '<div class="ed-topbar">' +
+          '<div class="ed-topbar-left">' +
+            '<button type="button" class="ed-topbar-brand" @click="goHome" title="返回首页">' +
+              '<span class="ed-topbar-emblem" aria-hidden="true">✦</span>' +
+              '<span class="ed-topbar-name">秩研 Agent</span>' +
+            '</button>' +
+            '<span class="ed-topbar-sep ed-topbar-hide-sm"></span>' +
+            '<span class="ed-topbar-crumb ed-topbar-hide-sm">{{ currentTitle }}</span>' +
+          '</div>' +
+          '<div class="ed-topbar-center">' +
+            '<button type="button" class="ed-star-trigger" @click="openStarOverlay" title="展开动态星状功能导航 (Alt+S)">' +
+              '<span class="ed-star-trigger-glyph" aria-hidden="true">✦</span>' +
+              '<span>星状功能导航</span>' +
+            '</button>' +
+          '</div>' +
+          '<div class="ed-topbar-right">' +
+            '<button type="button" class="ed-tb-btn ed-topbar-hide-sm" @click="openCmd" title="快速检索目录 (Ctrl+K)">目录 ⌘K</button>' +
+            '<button type="button" class="ed-tb-btn ed-topbar-hide-sm" @click="toggleSidebarMode" :title="starNavMode ? \'切换为传统列表侧栏\' : \'切换为星状导航全宽画布\'">{{ starNavMode ? "列表侧栏" : "星状全宽" }}</button>' +
+            '<div v-if="user" class="ed-tb-user">' +
+              '<span class="ed-tb-avatar">{{ (user.avatar || user.nickname || user.username || "学").slice(0, 1) }}</span>' +
+              '<span class="ed-topbar-hide-sm">{{ user.nickname || user.username }}</span>' +
+              '<button type="button" class="ed-tb-logout" @click="doLogout">退出</button>' +
+            '</div>' +
+            '<button v-else type="button" class="ed-tb-btn" @click="openLogin">登录 / 注册</button>' +
+          '</div>' +
+        '</div>'
+    }).mount(bar);
+  }
+
+  // ---------- 5. 首页公式索引条与章节渐显 ----------
   function initEditorialInteractions() {
     var strip = document.getElementById('home-formula-strip');
     if (strip && !strip.dataset.edFormulaBound) {
@@ -610,7 +815,7 @@
     return { bindReveals: bindReveals };
   }
 
-  // ---------- 4. Vue 3 交互式学术图版：二维线性变换 ----------
+  // ---------- 6. Vue 3 交互式学术图版：二维线性变换 ----------
   function mountVueMatrixPlate(Vue, pushToast) {
     var home = document.getElementById('view-home');
     if (!home || document.getElementById('vue-matrix-lab-root')) return;
@@ -620,11 +825,8 @@
     section.id = 'vue-matrix-lab-root';
 
     var personalSec = home.querySelector('.home-personal-section');
-    if (personalSec && personalSec.nextSibling) {
-      home.insertBefore(section, personalSec.nextSibling);
-    } else {
-      home.appendChild(section);
-    }
+    if (personalSec && personalSec.nextSibling) home.insertBefore(section, personalSec.nextSibling);
+    else home.appendChild(section);
 
     var ref = Vue.ref;
     var computed = Vue.computed;
@@ -650,12 +852,8 @@
             var next = current.value.slice();
             for (var i = 0; i < 4; i++) {
               var diff = target.value[i] - next[i];
-              if (Math.abs(diff) > 0.002) {
-                next[i] += diff * 0.2;
-                done = false;
-              } else {
-                next[i] = target.value[i];
-              }
+              if (Math.abs(diff) > 0.002) { next[i] += diff * 0.2; done = false; }
+              else next[i] = target.value[i];
             }
             current.value = next;
             if (!done) morphRaf = requestAnimationFrame(step);
@@ -666,26 +864,12 @@
         watch(target, animateToTarget, { deep: true });
 
         var eff = computed(function () {
-          var t = morphT.value;
-          var c = current.value;
-          return [
-            (1 - t) * 1 + t * c[0],
-            t * c[1],
-            t * c[2],
-            (1 - t) * 1 + t * c[3]
-          ];
+          var t = morphT.value, c = current.value;
+          return [(1 - t) * 1 + t * c[0], t * c[1], t * c[2], (1 - t) * 1 + t * c[3]];
         });
 
-        var detVal = computed(function () {
-          var a = target.value;
-          return a[0] * a[3] - a[1] * a[2];
-        });
-
-        var traceVal = computed(function () {
-          var a = target.value;
-          return a[0] + a[3];
-        });
-
+        var detVal = computed(function () { var a = target.value; return a[0] * a[3] - a[1] * a[2]; });
+        var traceVal = computed(function () { var a = target.value; return a[0] + a[3]; });
         var rankVal = computed(function () {
           var a = target.value;
           if (Math.abs(detVal.value) > 1e-3) return 2;
@@ -694,123 +878,77 @@
         });
 
         var eigenInfo = computed(function () {
-          var a = target.value;
-          var tr = traceVal.value;
-          var det = detVal.value;
-          var disc = tr * tr - 4 * det;
+          var a = target.value, tr = traceVal.value, det = detVal.value, disc = tr * tr - 4 * det;
           if (disc >= -1e-4) {
-            var s = Math.sqrt(Math.max(0, disc));
-            var l1 = (tr + s) / 2;
-            var l2 = (tr - s) / 2;
-            var dirs = [];
+            var s = Math.sqrt(Math.max(0, disc)), l1 = (tr + s) / 2, l2 = (tr - s) / 2, dirs = [];
             [l1, l2].forEach(function (lam) {
-              var vx = a[1];
-              var vy = lam - a[0];
+              var vx = a[1], vy = lam - a[0];
               if (Math.hypot(vx, vy) < 1e-3) { vx = lam - a[3]; vy = a[2]; }
               var norm = Math.hypot(vx, vy);
               if (norm > 1e-3) {
                 vx /= norm; vy /= norm;
-                var dup = dirs.some(function (d) { return Math.abs(d.x * vy - d.y * vx) < 0.05; });
-                if (!dup) dirs.push({ x: vx, y: vy, lam: lam });
+                if (!dirs.some(function (d) { return Math.abs(d.x * vy - d.y * vx) < 0.05; })) dirs.push({ x: vx, y: vy, lam: lam });
               }
             });
-            return {
-              isReal: true,
-              text: fmt(l1) + ', ' + fmt(l2),
-              note: Math.abs(l1 - l2) < 1e-2 ? '重实特征值' : '两实特征值（图中酒红虚线为不变方向）',
-              dirs: dirs
-            };
+            return { isReal: true, text: fmt(l1) + ', ' + fmt(l2), note: Math.abs(l1 - l2) < 1e-2 ? '重实特征值' : '两实特征值（图中酒红虚线为不变方向）', dirs: dirs };
           }
-          var re = tr / 2;
-          var im = Math.sqrt(-disc) / 2;
-          return { isReal: false, text: fmt(re) + ' ± ' + fmt(im) + 'i', note: '共轭复特征值（含平面旋转）', dirs: [] };
+          return { isReal: false, text: fmt(tr / 2) + ' ± ' + fmt(Math.sqrt(-disc) / 2) + 'i', note: '共轭复特征值（含平面旋转）', dirs: [] };
         });
 
         var detMeta = computed(function () {
           var d = detVal.value;
-          if (Math.abs(d) < 1e-2) {
-            return { note: '奇异不可逆 · 面积压缩为 0', cls: 'is-zero', fill: 'rgba(140, 45, 35, 0.14)', stroke: '#8C2D23' };
-          }
-          if (d < 0) {
-            return { note: '反向翻转 · 面积倍率 ' + fmt(Math.abs(d)), cls: 'is-flip', fill: 'rgba(140, 45, 35, 0.14)', stroke: '#8C2D23' };
-          }
+          if (Math.abs(d) < 1e-2) return { note: '奇异不可逆 · 面积压缩为 0', cls: 'is-zero', fill: 'rgba(140, 45, 35, 0.14)', stroke: '#8C2D23' };
+          if (d < 0) return { note: '反向翻转 · 面积倍率 ' + fmt(Math.abs(d)), cls: 'is-flip', fill: 'rgba(140, 45, 35, 0.14)', stroke: '#8C2D23' };
           return { note: '保向可逆 · 面积倍率 ' + fmt(d), cls: 'is-ok', fill: 'rgba(22, 50, 79, 0.13)', stroke: '#16324F' };
         });
 
         var currentNote = computed(function () {
-          for (var i = 0; i < MATRIX_PRESETS.length; i++) {
-            if (MATRIX_PRESETS[i].key === activePreset.value) return MATRIX_PRESETS[i].note;
-          }
+          for (var i = 0; i < MATRIX_PRESETS.length; i++) if (MATRIX_PRESETS[i].key === activePreset.value) return MATRIX_PRESETS[i].note;
           return '自定义二阶线性变换：拖动矩阵元素或下方参数 t，观察基向量与单位面积同步演化。';
         });
 
         var CX = 200, CY = 150, SCALE = 38;
         function toSvg(x, y) { return [CX + x * SCALE, CY - y * SCALE]; }
-        function applyEff(x, y) {
-          var m = eff.value;
-          return [m[0] * x + m[1] * y, m[2] * x + m[3] * y];
-        }
+        function applyEff(x, y) { var m = eff.value; return [m[0] * x + m[1] * y, m[2] * x + m[3] * y]; }
 
         var gridLines = computed(function () {
           var lines = [];
           [-3, -2, -1, 0, 1, 2, 3].forEach(function (k) {
-            var p1 = applyEff(k, -3), p2 = applyEff(k, 3);
-            var s1 = toSvg(p1[0], p1[1]), s2 = toSvg(p2[0], p2[1]);
+            var p1 = applyEff(k, -3), p2 = applyEff(k, 3), s1 = toSvg(p1[0], p1[1]), s2 = toSvg(p2[0], p2[1]);
             lines.push({ x1: s1[0], y1: s1[1], x2: s2[0], y2: s2[1], major: k === 0 });
-            var q1 = applyEff(-3, k), q2 = applyEff(3, k);
-            var t1 = toSvg(q1[0], q1[1]), t2 = toSvg(q2[0], q2[1]);
+            var q1 = applyEff(-3, k), q2 = applyEff(3, k), t1 = toSvg(q1[0], q1[1]), t2 = toSvg(q2[0], q2[1]);
             lines.push({ x1: t1[0], y1: t1[1], x2: t2[0], y2: t2[1], major: k === 0 });
           });
           return lines;
         });
 
         var origUnitSquare = computed(function () {
-          return [toSvg(0, 0), toSvg(1, 0), toSvg(1, 1), toSvg(0, 1)]
-            .map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ');
+          return [toSvg(0, 0), toSvg(1, 0), toSvg(1, 1), toSvg(0, 1)].map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ');
         });
 
         var unitSquarePoints = computed(function () {
-          var p0 = toSvg(0, 0);
-          var e1 = applyEff(1, 0);
-          var e2 = applyEff(0, 1);
-          return [p0, toSvg(e1[0], e1[1]), toSvg(e1[0] + e2[0], e1[1] + e2[1]), toSvg(e2[0], e2[1])]
-            .map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ');
+          var p0 = toSvg(0, 0), e1 = applyEff(1, 0), e2 = applyEff(0, 1);
+          return [p0, toSvg(e1[0], e1[1]), toSvg(e1[0] + e2[0], e1[1] + e2[1]), toSvg(e2[0], e2[1])].map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ');
         });
 
         var eigenAxes = computed(function () {
           if (!eigenInfo.value.isReal) return [];
           return eigenInfo.value.dirs.map(function (d) {
-            var a = toSvg(-d.x * 4.5, -d.y * 4.5);
-            var b = toSvg(d.x * 4.5, d.y * 4.5);
+            var a = toSvg(-d.x * 4.5, -d.y * 4.5), b = toSvg(d.x * 4.5, d.y * 4.5);
             return { x1: a[0], y1: a[1], x2: b[0], y2: b[1] };
           });
         });
 
         var basisVectors = computed(function () {
-          var e1 = applyEff(1, 0);
-          var e2 = applyEff(0, 1);
-          var s1 = toSvg(e1[0], e1[1]);
-          var s2 = toSvg(e2[0], e2[1]);
+          var e1 = applyEff(1, 0), e2 = applyEff(0, 1), s1 = toSvg(e1[0], e1[1]), s2 = toSvg(e2[0], e2[1]);
           return {
             e1: { x: s1[0], y: s1[1], label: '(' + fmt(e1[0]) + ', ' + fmt(e1[1]) + ')' },
             e2: { x: s2[0], y: s2[1], label: '(' + fmt(e2[0]) + ', ' + fmt(e2[1]) + ')' }
           };
         });
 
-        function applyPreset(p) {
-          activePreset.value = p.key;
-          target.value = p.m.slice();
-          if (morphT.value < 0.25) morphT.value = 1;
-          pushToast('已载入图版预设：' + p.label, 'info');
-        }
-
-        function onManualEdit(idx, val) {
-          activePreset.value = 'custom';
-          var arr = target.value.slice();
-          arr[idx] = Number(val);
-          target.value = arr;
-        }
-
+        function applyPreset(p) { activePreset.value = p.key; target.value = p.m.slice(); if (morphT.value < 0.25) morphT.value = 1; pushToast('已载入图版预设：' + p.label, 'info'); }
+        function onManualEdit(idx, val) { activePreset.value = 'custom'; var arr = target.value.slice(); arr[idx] = Number(val); target.value = arr; }
         function togglePlay() {
           isPlaying.value = !isPlaying.value;
           if (isPlaying.value) {
@@ -824,20 +962,13 @@
               rafHandle = requestAnimationFrame(loop);
             };
             rafHandle = requestAnimationFrame(loop);
-          } else {
-            cancelAnimationFrame(rafHandle);
-          }
+          } else cancelAnimationFrame(rafHandle);
         }
-
         function sendToTutor() {
           var a = target.value.map(fmt);
-          var q = '请分析二阶矩阵 A = [[' + a[0] + ', ' + a[1] + '], [' + a[2] + ', ' + a[3] + ']] 的行列式、秩、特征值、可逆性及线性变换几何意义，并给出验证。';
-          jumpToChatWithPrompt(q);
+          jumpToChatWithPrompt('请分析二阶矩阵 A = [[' + a[0] + ', ' + a[1] + '], [' + a[2] + ', ' + a[3] + ']] 的行列式、秩、特征值、可逆性及线性变换几何意义，并给出验证。');
         }
-
-        function openView(id) {
-          if (window.App && typeof App.switchView === 'function') App.switchView(id);
-        }
+        function openView(id) { if (window.App && typeof App.switchView === 'function') App.switchView(id); }
 
         onMounted(function () {
           morphT.value = 0;
@@ -849,55 +980,27 @@
           };
           requestAnimationFrame(intro);
         });
-
-        onBeforeUnmount(function () {
-          cancelAnimationFrame(rafHandle);
-          cancelAnimationFrame(morphRaf);
-        });
+        onBeforeUnmount(function () { cancelAnimationFrame(rafHandle); cancelAnimationFrame(morphRaf); });
 
         return {
-          presets: MATRIX_PRESETS,
-          activePreset: activePreset,
-          target: target,
-          morphT: morphT,
-          isPlaying: isPlaying,
-          detVal: detVal,
-          traceVal: traceVal,
-          rankVal: rankVal,
-          eigenInfo: eigenInfo,
-          detMeta: detMeta,
-          currentNote: currentNote,
-          gridLines: gridLines,
-          origUnitSquare: origUnitSquare,
-          unitSquarePoints: unitSquarePoints,
-          eigenAxes: eigenAxes,
-          basisVectors: basisVectors,
-          applyPreset: applyPreset,
-          onManualEdit: onManualEdit,
-          togglePlay: togglePlay,
-          sendToTutor: sendToTutor,
-          openView: openView,
-          fmt: fmt
+          presets: MATRIX_PRESETS, activePreset: activePreset, target: target, morphT: morphT, isPlaying: isPlaying,
+          detVal: detVal, traceVal: traceVal, rankVal: rankVal, eigenInfo: eigenInfo, detMeta: detMeta,
+          currentNote: currentNote, gridLines: gridLines, origUnitSquare: origUnitSquare, unitSquarePoints: unitSquarePoints,
+          eigenAxes: eigenAxes, basisVectors: basisVectors, applyPreset: applyPreset, onManualEdit: onManualEdit,
+          togglePlay: togglePlay, sendToTutor: sendToTutor, openView: openView, fmt: fmt
         };
       },
       template:
         '<div>' +
-          '<div class="home-section-head">' +
-            '<h2>图 1 · 二维线性变换与不变方向实验</h2>' +
-            '<span class="ed-plate-folio"><span class="ed-plate-folio-tag">PLATE 01</span><span>Vue 3 实时演算</span></span>' +
-          '</div>' +
+          '<div class="home-section-head"><h2>图 1 · 二维线性变换与不变方向实验</h2><span class="ed-plate-folio"><span class="ed-plate-folio-tag">PLATE 01</span><span>Vue 3 实时演算</span></span></div>' +
           '<div class="ed-plate-card">' +
             '<div class="ed-plate-figure">' +
               '<div class="ed-svg-frame">' +
                 '<div class="ed-svg-caption-top">M(t) = (1 - t)I + tA · t = {{ fmt(morphT) }}</div>' +
                 '<svg class="ed-svg-canvas" viewBox="0 0 400 300" role="img" aria-label="二维线性变换学术图版">' +
                   '<defs>' +
-                    '<marker id="ed-arr-e1" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">' +
-                      '<path d="M 0 1 L 10 5 L 0 9 z" fill="#16324F" />' +
-                    '</marker>' +
-                    '<marker id="ed-arr-e2" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">' +
-                      '<path d="M 0 1 L 10 5 L 0 9 z" fill="#8C2D23" />' +
-                    '</marker>' +
+                    '<marker id="ed-arr-e1" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#16324F" /></marker>' +
+                    '<marker id="ed-arr-e2" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#8C2D23" /></marker>' +
                   '</defs>' +
                   '<line x1="0" y1="150" x2="400" y2="150" stroke="rgba(125,120,110,0.32)" stroke-dasharray="3 3" stroke-width="1" />' +
                   '<line x1="200" y1="0" x2="200" y2="300" stroke="rgba(125,120,110,0.32)" stroke-dasharray="3 3" stroke-width="1" />' +
@@ -909,22 +1012,13 @@
                   '<line x1="200" y1="150" :x2="basisVectors.e2.x" :y2="basisVectors.e2.y" stroke="#8C2D23" stroke-width="2.4" stroke-linecap="round" marker-end="url(#ed-arr-e2)" />' +
                   '<circle cx="200" cy="150" r="3" fill="#141921" />' +
                 '</svg>' +
-                '<div class="ed-svg-legend">' +
-                  '<span class="ed-legend-item" style="color:#16324F;">Ae₁ = {{ basisVectors.e1.label }}</span>' +
-                  '<span class="ed-legend-item" style="color:#8C2D23;">Ae₂ = {{ basisVectors.e2.label }}</span>' +
-                '</div>' +
+                '<div class="ed-svg-legend"><span class="ed-legend-item" style="color:#16324F;">Ae₁ = {{ basisVectors.e1.label }}</span><span class="ed-legend-item" style="color:#8C2D23;">Ae₂ = {{ basisVectors.e2.label }}</span></div>' +
               '</div>' +
-              '<div class="ed-scrubber-bar">' +
-                '<button type="button" class="ed-play-btn" @click="togglePlay">{{ isPlaying ? "暂停插值" : "播放变换" }}</button>' +
-                '<input class="ed-range" type="range" min="0" max="1" step="0.01" v-model.number="morphT" aria-label="变换插值进度" />' +
-                '<span class="ed-mono-val">t = {{ fmt(morphT) }}</span>' +
-              '</div>' +
+              '<div class="ed-scrubber-bar"><button type="button" class="ed-play-btn" @click="togglePlay">{{ isPlaying ? "暂停插值" : "播放变换" }}</button><input class="ed-range" type="range" min="0" max="1" step="0.01" v-model.number="morphT" aria-label="变换插值进度" /><span class="ed-mono-val">t = {{ fmt(morphT) }}</span></div>' +
               '<div class="ed-figure-note">注：{{ currentNote }}</div>' +
             '</div>' +
             '<div class="ed-plate-ledger">' +
-              '<div class="ed-preset-row">' +
-                '<button v-for="p in presets" :key="p.key" type="button" class="ed-preset-tab" :class="{ active: activePreset === p.key }" @click="applyPreset(p)">{{ p.label }}</button>' +
-              '</div>' +
+              '<div class="ed-preset-row"><button v-for="p in presets" :key="p.key" type="button" class="ed-preset-tab" :class="{ active: activePreset === p.key }" @click="applyPreset(p)">{{ p.label }}</button></div>' +
               '<div class="ed-matrix-editor">' +
                 '<div class="ed-matrix-lhs">A =</div>' +
                 '<div class="ed-matrix-bracket">' +
@@ -942,19 +1036,15 @@
                   '<tr><th>矩阵的迹 tr(A)</th><td class="ed-spec-num">{{ fmt(traceVal) }}</td><td class="ed-spec-note">主对角元之和 = λ₁ + λ₂</td></tr>' +
                 '</tbody>' +
               '</table>' +
-              '<div class="ed-plate-actions">' +
-                '<button type="button" class="ed-btn primary" @click="sendToTutor">发送给助教深度解析 →</button>' +
-                '<button type="button" class="ed-btn" @click="openView(\'visualizer\')">3D 空间演示</button>' +
-                '<button type="button" class="ed-btn" @click="openView(\'engine\')">双引擎校验</button>' +
-              '</div>' +
+              '<div class="ed-plate-actions"><button type="button" class="ed-btn primary" @click="sendToTutor">发送给助教深度解析 →</button><button type="button" class="ed-btn" @click="openView(\'visualizer\')">3D 空间演示</button><button type="button" class="ed-btn" @click="openView(\'engine\')">双引擎校验</button></div>' +
             '</div>' +
           '</div>' +
         '</div>'
     }).mount(section);
   }
 
-  // ---------- 5. Vue 3 极简书签索引栏 + Ctrl+K 目录检索 + 墨条提示栈 ----------
-  function mountVueEditorialOverlay(Vue, motionState, applyMotionClass) {
+  // ---------- 7. 全局 Vue 3 覆盖层（全屏星状导航弹层 + Ctrl+K 目录检索 + 书签栏 + 墨条提示） ----------
+  function mountVueEditorialOverlay(Vue, StarComp, stateRefs, motionState, applyMotionClass, toggleSidebarMode) {
     if (document.getElementById('vue-global-overlay-root')) return null;
 
     var host = document.createElement('div');
@@ -968,11 +1058,12 @@
     var onMounted = Vue.onMounted;
     var onBeforeUnmount = Vue.onBeforeUnmount;
 
-    var currentViewRef = ref((window.App && App.currentView) || 'home');
     var routeRunning = ref(false);
     var toasts = ref([]);
     var toastSeq = 1;
     var motionModeRef = ref(motionState.mode);
+    var cmdOpen = ref(false);
+    var starOverlayOpen = ref(false);
 
     function pushToast(text, type) {
       var id = toastSeq++;
@@ -984,7 +1075,8 @@
     }
 
     function triggerRouteGlide(viewId) {
-      currentViewRef.value = viewId || 'home';
+      stateRefs.currentView.value = viewId || 'home';
+      stateRefs.user.value = readCachedUser();
       if (motionModeRef.value === 'reduced') return;
       routeRunning.value = false;
       requestAnimationFrame(function () {
@@ -994,8 +1086,8 @@
     }
 
     Vue.createApp({
+      components: { StarConstellation: StarComp },
       setup: function () {
-        var cmdOpen = ref(false);
         var query = ref('');
         var activeIdx = ref(0);
         var inputEl = ref(null);
@@ -1005,7 +1097,7 @@
         });
 
         var currentViewLabel = computed(function () {
-          return '§ ' + getViewTitle(currentViewRef.value);
+          return '§ ' + getViewTitle(stateRefs.currentView.value);
         });
 
         var allCommands = computed(function () {
@@ -1023,14 +1115,18 @@
             });
           });
           list.push({
-            key: 'act:motion', code: '效01',
-            title: '切换页面动效（当前：' + (motionModeRef.value === 'reduced' ? '静止' : '精雅') + '）',
-            desc: '在精雅纸面过渡与完全静止模式间切换', group: '设置',
-            run: function () { toggleMotionMode(); }
+            key: 'act:star', code: '星盘', title: '展开动态星状功能导航 (Alt+S)', desc: '以双轨星图形式快速切换全部 16 项功能', group: '导航',
+            run: function () { starOverlayOpen.value = true; }
           });
           list.push({
-            key: 'act:top', code: '页首', title: '返回当前页面顶部', desc: '平滑滚动至卷首', group: '操作',
-            run: function () { window.scrollTo({ top: 0, behavior: 'smooth' }); }
+            key: 'act:sidebar', code: '布局', title: stateRefs.starNavMode.value ? '切换为传统列表侧栏' : '切换为星状导航全宽画布',
+            desc: '在全宽星状导航与传统左侧目录栏间切换', group: '设置',
+            run: function () { toggleSidebarMode(); }
+          });
+          list.push({
+            key: 'act:motion', code: '效01', title: '切换页面动效（当前：' + (motionModeRef.value === 'reduced' ? '静止' : '精雅') + '）',
+            desc: '在精雅纸面过渡与完全静止模式间切换', group: '设置',
+            run: function () { toggleMotionMode(); }
           });
           return list;
         });
@@ -1044,6 +1140,7 @@
         });
 
         function openCmd() {
+          starOverlayOpen.value = false;
           cmdOpen.value = true;
           query.value = '';
           activeIdx.value = 0;
@@ -1051,6 +1148,8 @@
         }
 
         function closeCmd() { cmdOpen.value = false; }
+        function openStarOverlay() { cmdOpen.value = false; starOverlayOpen.value = true; }
+        function closeStarOverlay() { starOverlayOpen.value = false; }
 
         function runCmd(item) {
           closeCmd();
@@ -1073,10 +1172,18 @@
             else openCmd();
             return;
           }
+          if (e.altKey && (e.key === 's' || e.key === 'S')) {
+            e.preventDefault();
+            starOverlayOpen.value = !starOverlayOpen.value;
+            return;
+          }
+          if (e.key === 'Escape') {
+            if (starOverlayOpen.value) { e.preventDefault(); closeStarOverlay(); return; }
+            if (cmdOpen.value) { e.preventDefault(); closeCmd(); return; }
+          }
           if (!cmdOpen.value) return;
           var list = filteredCommands.value;
-          if (e.key === 'Escape') { e.preventDefault(); closeCmd(); }
-          else if (e.key === 'ArrowDown') { e.preventDefault(); if (list.length) activeIdx.value = (activeIdx.value + 1) % list.length; }
+          if (e.key === 'ArrowDown') { e.preventDefault(); if (list.length) activeIdx.value = (activeIdx.value + 1) % list.length; }
           else if (e.key === 'ArrowUp') { e.preventDefault(); if (list.length) activeIdx.value = (activeIdx.value - 1 + list.length) % list.length; }
           else if (e.key === 'Enter') { e.preventDefault(); if (list[activeIdx.value]) runCmd(list[activeIdx.value]); }
         }
@@ -1085,10 +1192,12 @@
         onBeforeUnmount(function () { window.removeEventListener('keydown', onKeydown); });
 
         return {
-          routeRunning: routeRunning, toasts: toasts, cmdOpen: cmdOpen, query: query,
-          activeIdx: activeIdx, inputEl: inputEl, motionLabel: motionLabel,
+          routeRunning: routeRunning, toasts: toasts, cmdOpen: cmdOpen, starOverlayOpen: starOverlayOpen,
+          query: query, activeIdx: activeIdx, inputEl: inputEl, motionLabel: motionLabel,
           currentViewLabel: currentViewLabel, filteredCommands: filteredCommands,
-          openCmd: openCmd, closeCmd: closeCmd, runCmd: runCmd, toggleMotionMode: toggleMotionMode
+          starNavMode: stateRefs.starNavMode, currentView: stateRefs.currentView,
+          openCmd: openCmd, closeCmd: closeCmd, openStarOverlay: openStarOverlay, closeStarOverlay: closeStarOverlay,
+          runCmd: runCmd, toggleMotionMode: toggleMotionMode, toggleSidebarMode: toggleSidebarMode
         };
       },
       template:
@@ -1098,12 +1207,25 @@
             '<div v-for="t in toasts" :key="t.id" class="ed-toast-slip" :class="\'type-\' + t.type">{{ t.text }}</div>' +
           '</TransitionGroup>' +
           '<div class="ed-bookmark-bar" role="region" aria-label="目录与阅读控制">' +
-            '<button type="button" class="ed-bm-btn primary" @click="openCmd" title="打开目录检索 (Ctrl+K)">' +
-              '<span>目录检索</span><span class="ed-bm-kbd ed-bm-hide-sm">Ctrl K</span>' +
-            '</button>' +
-            '<button type="button" class="ed-bm-btn" @click="toggleMotionMode" title="切换纸面动效与静止模式"><span>{{ motionLabel }}</span></button>' +
+            '<button type="button" class="ed-bm-btn primary" @click="openStarOverlay" title="展开动态星状功能导航 (Alt+S)"><span>✦ 星状导航</span></button>' +
+            '<button type="button" class="ed-bm-btn" @click="openCmd" title="打开目录检索 (Ctrl+K)"><span>检索</span><span class="ed-bm-kbd ed-bm-hide-sm">⌘K</span></button>' +
+            '<button type="button" class="ed-bm-btn ed-bm-hide-sm" @click="toggleMotionMode" title="切换纸面动效与静止模式"><span>{{ motionLabel }}</span></button>' +
             '<span class="ed-bm-current ed-bm-hide-sm">{{ currentViewLabel }}</span>' +
           '</div>' +
+          '<Transition name="ed-star-bloom">' +
+            '<div v-if="starOverlayOpen" class="ed-star-overlay-backdrop" @click.self="closeStarOverlay">' +
+              '<div class="ed-star-overlay-card" role="dialog" aria-modal="true" aria-label="动态星状功能导航盘">' +
+                '<div class="ed-star-overlay-head">' +
+                  '<div><span class="ed-star-overlay-title">秩研 · 动态星状功能导航盘</span><span class="ed-star-overlay-sub ed-topbar-hide-sm">单击任意星宿切换模块 · 单击中心返回首页</span></div>' +
+                  '<div style="display:flex;align-items:center;gap:8px;">' +
+                    '<button type="button" class="ed-tb-btn" @click="toggleSidebarMode(); closeStarOverlay();">{{ starNavMode ? "切换列表侧栏" : "切回星状全宽" }}</button>' +
+                    '<span class="ed-cmd-esc" @click="closeStarOverlay">ESC</span>' +
+                  '</div>' +
+                '</div>' +
+                '<StarConstellation mode="overlay" :current-view="currentView" @navigate="closeStarOverlay" @close="closeStarOverlay" />' +
+              '</div>' +
+            '</div>' +
+          '</Transition>' +
           '<Transition name="ed-modal">' +
             '<div v-if="cmdOpen" class="ed-cmd-backdrop" @click.self="closeCmd">' +
               '<div class="ed-cmd-dialog" role="dialog" aria-modal="true" aria-label="学术目录检索">' +
@@ -1113,10 +1235,7 @@
                 '</div>' +
                 '<div class="ed-cmd-list">' +
                   '<div v-for="(item, idx) in filteredCommands" :key="item.key" class="ed-cmd-row" :class="{ \'is-active\': idx === activeIdx }" @mouseenter="activeIdx = idx" @click="runCmd(item)">' +
-                    '<div class="ed-cmd-left">' +
-                      '<span class="ed-cmd-code">{{ item.code }}</span>' +
-                      '<div style="min-width:0;"><div class="ed-cmd-title">{{ item.title }}</div><div class="ed-cmd-desc">{{ item.desc }}</div></div>' +
-                    '</div>' +
+                    '<div class="ed-cmd-left"><span class="ed-cmd-code">{{ item.code }}</span><div style="min-width:0;"><div class="ed-cmd-title">{{ item.title }}</div><div class="ed-cmd-desc">{{ item.desc }}</div></div></div>' +
                     '<span class="ed-cmd-group">{{ item.group }}</span>' +
                   '</div>' +
                   '<div v-if="!filteredCommands.length" class="ed-cmd-empty">未检索到匹配条目，可尝试输入「矩阵」「特征值」「错题」或「可视化」</div>' +
@@ -1128,10 +1247,15 @@
         '</div>'
     }).mount(host);
 
-    return { pushToast: pushToast, triggerRouteGlide: triggerRouteGlide };
+    return {
+      pushToast: pushToast,
+      triggerRouteGlide: triggerRouteGlide,
+      openCmd: function () { starOverlayOpen.value = false; cmdOpen.value = true; },
+      openStarOverlay: function () { cmdOpen.value = false; starOverlayOpen.value = true; }
+    };
   }
 
-  // ---------- 6. 纸面切页过渡钩子 ----------
+  // ---------- 8. 纸面切页过渡钩子 ----------
   function hookViewTransitions(motionState, onViewSwitched, inter) {
     if (!window.App || typeof App.switchView !== 'function' || App._edWrapped) return;
     var origSwitch = App.switchView.bind(App);
@@ -1152,34 +1276,6 @@
     };
   }
 
-  // ---------- 0. 防止 KaTeX auto-render 破坏 Vue 3 Fragment 锚点节点 ----------
-  function protectVueFromKatex() {
-    function wrapRenderMath() {
-      if (typeof window.renderMathInElement === 'function' && !window.renderMathInElement._edProtected) {
-        var origRmi = window.renderMathInElement;
-        var wrapped = function (el, opts) {
-          var nextOpts = Object.assign({}, opts || {});
-          var ignored = Array.isArray(nextOpts.ignoredClasses) ? nextOpts.ignoredClasses.slice() : [];
-          if (ignored.indexOf('ed-vue-root') < 0) ignored.push('ed-vue-root');
-          nextOpts.ignoredClasses = ignored;
-          return origRmi(el, nextOpts);
-        };
-        wrapped._edProtected = true;
-        window.renderMathInElement = wrapped;
-      }
-    }
-    wrapRenderMath();
-    if (window.App && typeof App.renderLatexInElement === 'function' && !App.renderLatexInElement._edProtected) {
-      var origLatex = App.renderLatexInElement.bind(App);
-      var wrappedLatex = function (el) {
-        wrapRenderMath();
-        return origLatex(el);
-      };
-      wrappedLatex._edProtected = true;
-      App.renderLatexInElement = wrappedLatex;
-    }
-  }
-
   function bootstrap() {
     if (typeof window.Vue === 'undefined' || !window.Vue.createApp) {
       console.warn('[editorial-vue] Vue 3 runtime 未加载');
@@ -1189,7 +1285,11 @@
 
     var prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var saved = '';
-    try { saved = localStorage.getItem('zhiyan_motion_mode') || ''; } catch (e) {}
+    var savedNav = '';
+    try {
+      saved = localStorage.getItem('zhiyan_motion_mode') || '';
+      savedNav = localStorage.getItem('zhiyan_nav_mode') || '';
+    } catch (e) {}
     var initialMode = saved === 'reduced' ? 'reduced' : (prefersReduced ? 'reduced' : 'editorial');
     var motionState = { mode: initialMode };
 
@@ -1199,21 +1299,63 @@
     }
     applyMotionClass(initialMode);
 
-    var overlay = mountVueEditorialOverlay(window.Vue, motionState, applyMotionClass);
-    var pushToast = overlay ? overlay.pushToast : function () {};
+    // 默认开启「动态星状功能导航模式」（取代传统左侧竖栏）；可一键切换回列表侧栏
+    var starNavMode = Vue.ref(savedNav !== 'sidebar');
+    function applyNavMode(isStar) {
+      document.body.classList.toggle('ed-star-nav-mode', !!isStar);
+    }
+    applyNavMode(starNavMode.value);
 
-    mountVueStarHub(window.Vue, pushToast);
-    mountVueMatrixPlate(window.Vue, pushToast);
+    var stateRefs = {
+      currentView: Vue.ref((window.App && App.currentView) || 'home'),
+      user: Vue.ref(readCachedUser()),
+      starNavMode: starNavMode
+    };
+
+    var overlay = null;
+    function pushToast(text, type) {
+      if (overlay && overlay.pushToast) overlay.pushToast(text, type);
+    }
+
+    function toggleSidebarMode() {
+      starNavMode.value = !starNavMode.value;
+      applyNavMode(starNavMode.value);
+      try { localStorage.setItem('zhiyan_nav_mode', starNavMode.value ? 'star' : 'sidebar'); } catch (e) {}
+      pushToast(starNavMode.value ? '已切换为动态星状导航全宽画布' : '已恢复传统左侧列表目录栏', 'info');
+    }
+
+    var StarComp = createStarConstellationComponent(Vue, motionState, pushToast);
+    overlay = mountVueEditorialOverlay(Vue, StarComp, stateRefs, motionState, applyMotionClass, toggleSidebarMode);
+
+    mountEditorialTopbar(Vue, stateRefs, {
+      openStarOverlay: function () { if (overlay) overlay.openStarOverlay(); },
+      openCmd: function () { if (overlay) overlay.openCmd(); },
+      toggleSidebarMode: toggleSidebarMode
+    });
+
+    mountHomeStarHub(Vue, StarComp);
+    mountVueMatrixPlate(Vue, pushToast);
     initEditorialDraftingCanvas(motionState);
     var inter = initEditorialInteractions();
     hookViewTransitions(motionState, function (v) {
       if (overlay) overlay.triggerRouteGlide(v);
     }, inter);
 
+    // 同步登录态变化（如弹窗登录/退出后更新顶栏账号信息）
+    window.addEventListener('storage', function () { stateRefs.user.value = readCachedUser(); });
+    setInterval(function () {
+      var cur = readCachedUser();
+      var prev = stateRefs.user.value;
+      if ((cur && cur.username) !== (prev && prev.username) || (cur && cur.nickname) !== (prev && prev.nickname)) {
+        stateRefs.user.value = cur;
+      }
+    }, 1500);
+
     window.ZhiyanMotion = {
-      version: '3.0.0-academic-star-map-vue3',
+      version: '3.2.0-orbit-star-nav-vue3',
       vueVersion: window.Vue.version || '3',
       toast: pushToast,
+      openStarNav: function () { if (overlay) overlay.openStarOverlay(); },
       getMode: function () { return motionState.mode; }
     };
   }
