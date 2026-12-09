@@ -6316,7 +6316,10 @@ html[data-ed-palette="academic-paper"] .ed-topo-node {
   border-radius: 999px;
 }
 
-.ed-sb-hidden {
+.ed-sb-hidden,
+.sidebar.ed-sidebar-vue-enhanced .nav-item.ed-sb-hidden,
+.sidebar.ed-sidebar-vue-enhanced .nav-group .nav-item.ed-sb-hidden,
+.sidebar.ed-sidebar-vue-enhanced .nav-group.ed-sb-hidden {
   display: none !important;
 }
 

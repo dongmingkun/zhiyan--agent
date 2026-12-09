@@ -3021,15 +3021,20 @@
             jumpToChatWithPrompt('请结合同济版《线性代数》，系统梳理「' + topic + '」的核心定义、定理证明脉络与典型例题。');
           }
 
+          function closeDropLater() {
+            setTimeout(function () { openDrop.value = false; }, 180);
+          }
+
           return {
             q: q, openDrop: openDrop, hits: hits,
+            closeDropLater: closeDropLater,
             jumpSection: jumpSection, askCurrent: askCurrent, openView: openView
           };
         },
         template:
           '<div class="ed-mod-ribbon">' +
             '<div class="ed-mod-search-wrap">' +
-              '<input v-model="q" type="text" class="ed-mod-search" placeholder="跨 6 章瞬时检索知识点讲义（如：特征值、正交、秩）…" @focus="openDrop = true" @blur="setTimeout(function(){ openDrop = false; }, 180)" />' +
+              '<input v-model="q" type="text" class="ed-mod-search" placeholder="跨 6 章瞬时检索知识点讲义（如：特征值、正交、秩）…" @focus="openDrop = true" @blur="closeDropLater" />' +
               '<div v-if="openDrop && hits.length" class="ed-mod-drop">' +
                 '<button v-for="h in hits" :key="h.id" type="button" class="ed-mod-drop-item" @mousedown.prevent="jumpSection(h)">' +
                   '<span class="ed-mod-drop-title">{{ h.title }}</span>' +
@@ -3112,13 +3117,30 @@
             presets: PRESETS,
             applyPreset: fillMatrixA,
             sendToEngine: function () {
-              var ms = readMatrixAString();
+              var rows = (window.App && App.matrixDims && App.matrixDims.a && App.matrixDims.a.rows) || 2;
+              var cols = (window.App && App.matrixDims && App.matrixDims.a && App.matrixDims.a.cols) || 2;
+              var inputs = Array.prototype.slice.call(document.querySelectorAll('#matrix-a-grid input'));
+              var lines = [];
+              for (var r = 0; r < rows; r++) {
+                var row = [];
+                for (var c = 0; c < cols; c++) {
+                  var el = inputs[r * cols + c];
+                  row.push(el && el.value !== '' ? el.value : '0');
+                }
+                lines.push(row.join(', '));
+              }
+              var textMat = lines.length ? lines.join('\n') : '1, 2\n3, 8';
               openView('engine');
               setTimeout(function () {
                 var eng = document.getElementById('eng-matrix');
-                if (eng) { eng.value = ms; eng.dispatchEvent(new Event('input', { bubbles: true })); }
+                if (eng) {
+                  eng.value = textMat;
+                  if (window.App && App.Engine && typeof App.Engine._renderEngGrid === 'function') {
+                    App.Engine._renderEngGrid('matrix');
+                  }
+                }
                 if (pushToast) pushToast('已将矩阵 A 带入双引擎校验台', 'info');
-              }, 120);
+              }, 140);
             },
             askTutor: function () {
               jumpToChatWithPrompt('请对矩阵 A = ' + readMatrixAString() + ' 进行全面分析：计算行列式、秩、逆矩阵（若存在）与特征值，并逐步验证。');
@@ -3151,10 +3173,10 @@
       else panel.insertBefore(host, panel.firstChild);
 
       var SAMPLES = [
-        { label: '二阶求逆验算', matrix: '1 2\n3 8' },
-        { label: '三阶行列式与秩', matrix: '1 2 0\n0 1 1\n1 0 2' },
-        { label: '实对称特征值', matrix: '2 1 0\n1 2 0\n0 0 3' },
-        { label: '奇异不可逆对照', matrix: '1 2\n2 4' }
+        { label: '二阶求逆验算', matrix: '1, 2\n3, 8' },
+        { label: '三阶行列式与秩', matrix: '1, 2, 0\n0, 1, 1\n1, 0, 2' },
+        { label: '实对称特征值', matrix: '2, 1, 0\n1, 2, 0\n0, 0, 3' },
+        { label: '奇异不可逆对照', matrix: '1, 2\n2, 4' }
       ];
 
       Vue.createApp({
@@ -3164,7 +3186,9 @@
             if (mx) {
               mx.value = s.matrix;
               mx.dispatchEvent(new Event('input', { bubbles: true }));
-              mx.focus();
+              if (window.App && App.Engine && typeof App.Engine._renderEngGrid === 'function') {
+                App.Engine._renderEngGrid('matrix');
+              }
             }
             if (pushToast) pushToast('已载入核验样例：' + s.label, 'success');
           }
