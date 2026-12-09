@@ -8,7 +8,7 @@
  *    版本戳变更后 URL 变化 → 自动取新文件，不污染旧缓存。
  *  - API / 上传 / 跨域请求：永不缓存，直接走网络。
  */
-const CACHE_NAME = 'zhiyan-agent-v20261210-btn1';
+const CACHE_NAME = 'zhiyan-agent-v20261210-chatvue1';
 const PRECACHE_URLS = ['/', '/manifest.json', '/assets/icons/icon-192.png', '/assets/icons/icon-512.png'];
 
 // 解析 ?v= 版本戳为可比较的序号（如 20260911-clean3 → [20260911, 3]）；无版本戳返回 null

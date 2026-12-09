@@ -1697,6 +1697,435 @@
     }).mount(dossierHost);
   }
 
+  // ---------- 8.8 Vue 3 智能问答工作台（矩阵构造器 + 符号快捷条 + 精选实战题库 + 实时状态栏） ----------
+  function mountVueChatStudio(Vue, stateRefs, pushToast) {
+    var chatView = document.getElementById('view-chat');
+    if (!chatView || document.getElementById('vue-chat-header-root')) return;
+
+    var chatMsgs = document.getElementById('chat-messages');
+    var inputArea = chatView.querySelector('.chat-input-area');
+    if (!chatMsgs || !inputArea) return;
+
+    chatView.classList.add('ed-chat-vue-enhanced');
+
+    // 1) 组装现代双栏工作台容器，完整保留原有所有节点与事件监听器
+    var headerHost = document.createElement('div');
+    headerHost.id = 'vue-chat-header-root';
+    headerHost.className = 'ed-vue-root ed-chat-header-host';
+
+    var workspace = document.createElement('div');
+    workspace.className = 'ed-chat-workspace';
+
+    var mainCol = document.createElement('div');
+    mainCol.className = 'ed-chat-main';
+
+    var starterHost = document.createElement('div');
+    starterHost.id = 'vue-chat-starter-root';
+    starterHost.className = 'ed-vue-root ed-chat-starter-host';
+
+    var composerDock = document.createElement('div');
+    composerDock.className = 'ed-chat-composer-dock';
+
+    var toolbarHost = document.createElement('div');
+    toolbarHost.id = 'vue-chat-toolbar-root';
+    toolbarHost.className = 'ed-vue-root ed-chat-toolbar-host';
+
+    var railHost = document.createElement('aside');
+    railHost.id = 'vue-chat-rail-root';
+    railHost.className = 'ed-vue-root ed-chat-rail-host';
+
+    var personalStrip = document.getElementById('chat-personal-strip');
+    var attachBar = document.getElementById('chat-attachment-bar');
+    var visionBar = document.getElementById('chat-vision-bar');
+    var quickChips = document.getElementById('chat-quick-chips');
+
+    // 插入顶部 Vue 工作台头与双栏主容器
+    var mHeader = document.getElementById('chat-m-header');
+    if (mHeader && mHeader.nextSibling) {
+      chatView.insertBefore(headerHost, mHeader.nextSibling);
+    } else {
+      chatView.insertBefore(headerHost, chatView.firstChild);
+    }
+    chatView.insertBefore(workspace, headerHost.nextSibling);
+
+    if (personalStrip) mainCol.appendChild(personalStrip);
+    mainCol.appendChild(chatMsgs);
+    mainCol.appendChild(starterHost);
+
+    if (attachBar) composerDock.appendChild(attachBar);
+    if (visionBar) composerDock.appendChild(visionBar);
+    composerDock.appendChild(toolbarHost);
+    if (quickChips) composerDock.appendChild(quickChips);
+    composerDock.appendChild(inputArea);
+    mainCol.appendChild(composerDock);
+
+    workspace.appendChild(mainCol);
+    workspace.appendChild(railHost);
+
+    // 2) 共享响应式状态（Vue.reactive）
+    var MODES = [
+      { key: 'direct', label: '直接解答', hint: '直给结论与核验步骤' },
+      { key: 'detailed', label: '分步讲解', hint: '展开定理依据与推导过程' },
+      { key: 'guided', label: '引导学习', hint: '苏格拉底式启发追问' }
+    ];
+
+    var SYMBOLS = [
+      { label: '[[a,b],[c,d]]', insert: '[[1, 2], [3, 4]]', title: '插入二阶矩阵模板' },
+      { label: 'det(A)', insert: 'det(A) ', title: '插入行列式记号' },
+      { label: 'A⁻¹', insert: 'A⁻¹ ', title: '插入逆矩阵记号' },
+      { label: 'Av = λv', insert: 'Av = λv ', title: '插入特征方程' },
+      { label: 'rank(A)', insert: 'rank(A) ', title: '插入矩阵的秩' },
+      { label: 'Aᵀ', insert: 'Aᵀ ', title: '插入转置记号' },
+      { label: '施密特正交化', insert: '请用施密特正交化方法求解：', title: '插入正交化句式' }
+    ];
+
+    var STARTER_CARDS = [
+      { tag: '几何直觉', code: 'Q1', title: '特征值与特征向量的几何意义', desc: '从不变直线与伸缩比例彻底看懂 Av = λv', prompt: '请用几何直觉讲解特征值与特征向量 Av = λv 的意义，并举一个二阶矩阵的例子' },
+      { tag: '双引擎验算', code: 'Q2', title: '求二阶矩阵 [[1,2],[3,8]] 的逆矩阵', desc: '伴随矩阵法与初等行变换法对照推导并验证', prompt: '求矩阵 [[1,2],[3,8]] 的逆矩阵，并验证 A·A⁻¹ = I' },
+      { tag: '核心辨析', code: 'Q3', title: '矩阵相似、等价与合同的区别', desc: '一张表理清三大矩阵关系的判定条件与推导链', prompt: '请对比矩阵的等价、相似与合同三种关系，说明判定条件与联系' },
+      { tag: '考前高频', code: 'Q4', title: '判断向量组线性相关性的 3 种方法', desc: '定义法、行列式法与矩阵的秩法一步到位', prompt: '总结判断向量组线性相关性的 3 种常用方法，并结合具体例题演示' }
+    ];
+
+    var PROMPT_LIBRARY = [
+      { cat: '矩阵', tag: '求逆', title: '初等行变换求三阶矩阵逆矩阵', prompt: '用初等行变换求三阶矩阵 [[1,2,0],[0,1,1],[1,0,2]] 的逆矩阵，并写出每一步变换' },
+      { cat: '矩阵', tag: '秩', title: '求含参数矩阵的秩（分类讨论）', prompt: '讨论含参数 λ 的矩阵 [[1,1,λ],[1,λ,1],[λ,1,1]] 的秩' },
+      { cat: '行列式', tag: '技巧', title: '范德蒙德与箭形行列式计算套路', prompt: '总结计算高阶行列式的 4 种常用技巧（化三角、拆项、递推、范德蒙德），并举例' },
+      { cat: '行列式', tag: '克拉默', title: '克拉默法则的适用条件与局限', prompt: '讲解克拉默法则解线性方程组的适用条件、几何意义与局限性' },
+      { cat: '向量', tag: '方程组', title: '齐次线性方程组求基础解系', prompt: '求解齐次线性方程组 x₁ + 2x₂ - x₃ + x₄ = 0, 2x₁ + 4x₂ - x₃ + 3x₄ = 0 的基础解系与通解' },
+      { cat: '向量', tag: '正交', title: '施密特正交化标准步骤演示', prompt: '将向量组 α₁=(1,1,0), α₂=(1,0,1), α₃=(0,1,1) 用施密特方法正交规范化' },
+      { cat: '特征值', tag: '对角化', title: '实对称矩阵正交相似对角化全流程', prompt: '求实对称矩阵 [[2,1],[1,2]] 的特征值、特征向量及正交矩阵 Q 使其对角化' },
+      { cat: '特征值', tag: '二次型', title: '判定二次型正定性的 4 个等价条件', prompt: '列出判定实对称矩阵 / 二次型正定性的 4 个充要条件，并举一个具体判定例题' }
+    ];
+
+    var MATRIX_OPS = [
+      { key: 'inv', label: '求逆并验算', build: function (m) { return '求矩阵 A = ' + m + ' 的逆矩阵（若不可逆请说明原因），并给出验证步骤'; } },
+      { key: 'eig', label: '特征值分解', build: function (m) { return '求矩阵 A = ' + m + ' 的特征值与特征向量，判断是否可相似对角化'; } },
+      { key: 'det', label: '行列式与秩', build: function (m) { return '计算矩阵 A = ' + m + ' 的行列式 det(A)、迹 tr(A) 与矩阵的秩 rank(A)，并说明几何意义'; } },
+      { key: 'rref', label: '化行最简形', build: function (m) { return '用初等行变换将矩阵 A = ' + m + ' 化为行最简形，逐步写出变换过程'; } }
+    ];
+
+    var MATRIX_TEMPLATES = [
+      { label: '教材可逆', size: 2, vals: [1, 2, 3, 8] },
+      { label: '实对称阵', size: 2, vals: [2, 1, 1, 2] },
+      { label: '奇异降维', size: 2, vals: [1, 2, 2, 4] },
+      { label: '三阶典例', size: 3, vals: [1, 2, 0, 0, 1, 1, 1, 0, 2] }
+    ];
+
+    function detectActiveMode() {
+      var activeBtn = chatView.querySelector('.chat-mode-btn.active');
+      return (activeBtn && activeBtn.getAttribute('data-mode')) || (window.App && App.chatMode) || 'direct';
+    }
+
+    function countUserTurns() {
+      return chatMsgs.querySelectorAll('.user-message').length;
+    }
+
+    var chatState = Vue.reactive({
+      mode: detectActiveMode(),
+      userTurns: countUserTurns(),
+      railOpen: window.innerWidth >= 1160,
+      railTab: 'matrix',
+      promptFilter: '全部'
+    });
+
+    function syncWorkspaceClass() {
+      workspace.classList.toggle('is-rail-open', !!chatState.railOpen);
+    }
+    syncWorkspaceClass();
+
+    function setChatMode(modeKey) {
+      chatState.mode = modeKey;
+      var btn = chatView.querySelector('.chat-mode-btn[data-mode="' + modeKey + '"]');
+      if (btn) btn.click();
+    }
+
+    function fillInput(text, autoSend) {
+      var input = document.getElementById('chat-input');
+      if (!input) return;
+      input.value = text;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.focus();
+      if (autoSend) {
+        if (window.App && typeof App.sendMessage === 'function') {
+          App.sendMessage();
+        } else {
+          var sendBtn = document.getElementById('chat-send');
+          if (sendBtn) sendBtn.click();
+        }
+        if (window.innerWidth < 1160) {
+          chatState.railOpen = false;
+          syncWorkspaceClass();
+        }
+      } else if (pushToast) {
+        pushToast('已填入输入框，可微调后按 Enter 发送', 'info');
+      }
+    }
+
+    function insertSnippet(snippet) {
+      var input = document.getElementById('chat-input');
+      if (!input) return;
+      var start = typeof input.selectionStart === 'number' ? input.selectionStart : input.value.length;
+      var end = typeof input.selectionEnd === 'number' ? input.selectionEnd : input.value.length;
+      var val = input.value;
+      input.value = val.slice(0, start) + snippet + val.slice(end);
+      var nextPos = start + snippet.length;
+      input.focus();
+      try { input.setSelectionRange(nextPos, nextPos); } catch (e) {}
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+
+    function startNewSession() {
+      if (window.App && typeof App.chatStartNewSession === 'function') {
+        App.chatStartNewSession();
+      }
+      setTimeout(function () { chatState.userTurns = countUserTurns(); }, 60);
+    }
+
+    function toggleRail() {
+      chatState.railOpen = !chatState.railOpen;
+      syncWorkspaceClass();
+    }
+
+    // 监听消息区 DOM 变更与原教学模式点击，实现双向同步
+    if (typeof MutationObserver !== 'undefined') {
+      var mo = new MutationObserver(function () {
+        chatState.userTurns = countUserTurns();
+      });
+      mo.observe(chatMsgs, { childList: true });
+    }
+    chatView.querySelectorAll('.chat-mode-btn').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var m = b.getAttribute('data-mode');
+        if (m) chatState.mode = m;
+      });
+    });
+
+    // Mount A: Vue 3 智能问答工作台顶部状态栏
+    Vue.createApp({
+      setup: function () {
+        var computed = Vue.computed;
+        var modeInfo = computed(function () {
+          for (var i = 0; i < MODES.length; i++) {
+            if (MODES[i].key === chatState.mode) return MODES[i];
+          }
+          return MODES[0];
+        });
+        function goHome() {
+          if (window.App && typeof App.switchView === 'function') App.switchView('home');
+        }
+        return {
+          chatState: chatState,
+          modeInfo: modeInfo,
+          toggleRail: toggleRail,
+          startNewSession: startNewSession,
+          goHome: goHome
+        };
+      },
+      template:
+        '<div class="ed-chat-studio-head">' +
+          '<div class="ed-chat-head-left">' +
+            '<span class="ed-chat-live-dot" aria-hidden="true"></span>' +
+            '<div class="ed-chat-head-titles">' +
+              '<div class="ed-chat-head-row">' +
+                '<h1 class="ed-chat-head-title">线性代数智能问答</h1>' +
+                '<span class="ed-chat-head-pill">{{ modeInfo.label }}</span>' +
+                '<span v-if="chatState.userTurns > 0" class="ed-chat-turn-pill">已对话 {{ chatState.userTurns }} 轮</span>' +
+              '</div>' +
+              '<p class="ed-chat-head-sub">{{ modeInfo.hint }} · SymPy 符号 + NumPy 数值双引擎核验</p>' +
+            '</div>' +
+          '</div>' +
+          '<div class="ed-chat-head-actions">' +
+            '<button type="button" class="ed-btn ed-chat-rail-toggle" :class="{ \'is-on\': chatState.railOpen }" @click="toggleRail">' +
+              '<span aria-hidden="true">⊞</span>' +
+              '<span>{{ chatState.railOpen ? "收起矩阵工坊" : "矩阵与题库" }}</span>' +
+            '</button>' +
+            '<button type="button" class="ed-btn primary ed-chat-new-btn" @click="startNewSession">+ 新对话</button>' +
+            '<button type="button" class="ed-btn ed-topbar-hide-sm" @click="goHome">返回星图</button>' +
+          '</div>' +
+        '</div>'
+    }).mount(headerHost);
+
+    // Mount B: Vue 3 首次提问引导实战卡片（对话开始后自动优雅收起）
+    Vue.createApp({
+      setup: function () {
+        return {
+          chatState: chatState,
+          cards: STARTER_CARDS,
+          ask: function (prompt) { fillInput(prompt, true); }
+        };
+      },
+      template:
+        '<Transition name="ed-chat-fade">' +
+          '<div v-if="chatState.userTurns === 0" class="ed-chat-starter-wrap">' +
+            '<div class="ed-chat-starter-label"><span>✦ 推荐实战切入 · 点击一键推导并验证</span><span class="ed-chat-starter-mono">VUE 3 WORKBENCH</span></div>' +
+            '<div class="ed-chat-starter-grid">' +
+              '<button v-for="c in cards" :key="c.code" type="button" class="ed-chat-starter-card" @click="ask(c.prompt)">' +
+                '<div class="ed-chat-sc-top"><span class="ed-chat-sc-tag">{{ c.tag }}</span><span class="ed-chat-sc-code">{{ c.code }}</span></div>' +
+                '<div class="ed-chat-sc-title">{{ c.title }}</div>' +
+                '<div class="ed-chat-sc-desc">{{ c.desc }}</div>' +
+              '</button>' +
+            '</div>' +
+          '</div>' +
+        '</Transition>'
+    }).mount(starterHost);
+
+    // Mount C: Vue 3 输入区上方一体化控制条（教学模式分段器 + 数学符号快捷输入）
+    Vue.createApp({
+      setup: function () {
+        return {
+          chatState: chatState,
+          modes: MODES,
+          symbols: SYMBOLS,
+          setMode: setChatMode,
+          insert: insertSnippet
+        };
+      },
+      template:
+        '<div class="ed-chat-composer-bar">' +
+          '<div class="ed-chat-mode-rail" role="group" aria-label="教学模式切换">' +
+            '<button v-for="m in modes" :key="m.key" type="button" class="ed-chat-mode-pill" :class="{ active: chatState.mode === m.key }" :title="m.hint" @click="setMode(m.key)">{{ m.label }}</button>' +
+          '</div>' +
+          '<div class="ed-chat-sym-strip" aria-label="快捷数学符号插入">' +
+            '<button v-for="s in symbols" :key="s.label" type="button" class="ed-chat-sym-chip" :title="s.title" @click="insert(s.insert)">{{ s.label }}</button>' +
+          '</div>' +
+        '</div>'
+    }).mount(toolbarHost);
+
+    // Mount D: Vue 3 右侧可折叠智能助学工坊（交互式 2x2 / 3x3 矩阵构造器 + 分类题库）
+    Vue.createApp({
+      setup: function () {
+        var ref = Vue.ref;
+        var computed = Vue.computed;
+        var dim = ref(2);
+        var cells = ref([1, 2, 3, 8]);
+        var opKey = ref('inv');
+        var categories = ['全部', '矩阵', '行列式', '向量', '特征值'];
+
+        function setDim(n) {
+          dim.value = n;
+          if (n === 2) cells.value = [1, 2, 3, 8];
+          else cells.value = [1, 2, 0, 0, 1, 1, 1, 0, 2];
+        }
+
+        function applyTpl(tpl) {
+          dim.value = tpl.size;
+          cells.value = tpl.vals.slice();
+        }
+
+        var matrixStr = computed(function () {
+          var n = dim.value;
+          var rows = [];
+          for (var r = 0; r < n; r++) {
+            var row = [];
+            for (var c = 0; c < n; c++) {
+              var v = cells.value[r * n + c];
+              row.push(v === '' || v === null || typeof v === 'undefined' ? 0 : v);
+            }
+            rows.push('[' + row.join(', ') + ']');
+          }
+          return '[' + rows.join(', ') + ']';
+        });
+
+        var builtPrompt = computed(function () {
+          for (var i = 0; i < MATRIX_OPS.length; i++) {
+            if (MATRIX_OPS[i].key === opKey.value) return MATRIX_OPS[i].build(matrixStr.value);
+          }
+          return MATRIX_OPS[0].build(matrixStr.value);
+        });
+
+        var filteredPrompts = computed(function () {
+          if (chatState.promptFilter === '全部') return PROMPT_LIBRARY;
+          return PROMPT_LIBRARY.filter(function (p) { return p.cat === chatState.promptFilter; });
+        });
+
+        function sendBuilt(autoSend) {
+          fillInput(builtPrompt.value, autoSend);
+        }
+
+        function openView(id) {
+          if (window.App && typeof App.switchView === 'function') App.switchView(id);
+        }
+
+        return {
+          chatState: chatState,
+          dim: dim,
+          cells: cells,
+          opKey: opKey,
+          ops: MATRIX_OPS,
+          templates: MATRIX_TEMPLATES,
+          categories: categories,
+          filteredPrompts: filteredPrompts,
+          matrixStr: matrixStr,
+          builtPrompt: builtPrompt,
+          setDim: setDim,
+          applyTpl: applyTpl,
+          sendBuilt: sendBuilt,
+          fillInput: fillInput,
+          toggleRail: toggleRail,
+          openView: openView
+        };
+      },
+      template:
+        '<div class="ed-chat-rail-panel">' +
+          '<div class="ed-chat-rail-tabs">' +
+            '<button type="button" class="ed-chat-rtab" :class="{ active: chatState.railTab === \'matrix\' }" @click="chatState.railTab = \'matrix\'">矩阵构造器</button>' +
+            '<button type="button" class="ed-chat-rtab" :class="{ active: chatState.railTab === \'prompts\' }" @click="chatState.railTab = \'prompts\'">精选线代题库</button>' +
+            '<button type="button" class="ed-chat-rail-close" @click="toggleRail" title="收起侧栏" aria-label="收起侧栏">✕</button>' +
+          '</div>' +
+
+          '<div v-if="chatState.railTab === \'matrix\'" class="ed-chat-rail-body">' +
+            '<div class="ed-chat-mhead">' +
+              '<span class="ed-chat-mhead-label">阶数选择</span>' +
+              '<div class="ed-chat-dim-group">' +
+                '<button type="button" class="ed-chat-dim-btn" :class="{ active: dim === 2 }" @click="setDim(2)">2 × 2</button>' +
+                '<button type="button" class="ed-chat-dim-btn" :class="{ active: dim === 3 }" @click="setDim(3)">3 × 3</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="ed-chat-tpl-row">' +
+              '<button v-for="t in templates" :key="t.label" type="button" class="ed-chat-tpl-chip" @click="applyTpl(t)">{{ t.label }}</button>' +
+            '</div>' +
+            '<div class="ed-chat-mgrid-wrap">' +
+              '<div class="ed-chat-mgrid" :class="\'dim-\' + dim">' +
+                '<input v-for="(val, idx) in cells" :key="dim + \'-\' + idx" type="number" step="0.5" class="ed-chat-mcell-input" v-model.number="cells[idx]" :aria-label="\'矩阵元素 \' + (idx + 1)" />' +
+              '</div>' +
+            '</div>' +
+            '<div class="ed-chat-ops-grid">' +
+              '<button v-for="o in ops" :key="o.key" type="button" class="ed-chat-op-btn" :class="{ active: opKey === o.key }" @click="opKey = o.key">{{ o.label }}</button>' +
+            '</div>' +
+            '<div class="ed-chat-preview-box">' +
+              '<div class="ed-chat-preview-label">将生成的提问</div>' +
+              '<div class="ed-chat-preview-text">{{ builtPrompt }}</div>' +
+            '</div>' +
+            '<div class="ed-chat-rail-cta">' +
+              '<button type="button" class="ed-btn primary" @click="sendBuilt(true)">生成并提问 →</button>' +
+              '<button type="button" class="ed-btn" @click="sendBuilt(false)">仅填入</button>' +
+            '</div>' +
+          '</div>' +
+
+          '<div v-else class="ed-chat-rail-body">' +
+            '<div class="ed-chat-cat-row">' +
+              '<button v-for="cat in categories" :key="cat" type="button" class="ed-chat-tpl-chip" :class="{ active: chatState.promptFilter === cat }" @click="chatState.promptFilter = cat">{{ cat }}</button>' +
+            '</div>' +
+            '<div class="ed-chat-plist">' +
+              '<div v-for="item in filteredPrompts" :key="item.title" class="ed-chat-pitem">' +
+                '<div class="ed-chat-pitem-head"><span class="ed-chat-sc-tag">{{ item.cat }} · {{ item.tag }}</span></div>' +
+                '<div class="ed-chat-pitem-title">{{ item.title }}</div>' +
+                '<div class="ed-chat-pitem-actions">' +
+                  '<button type="button" class="ed-chat-mini-btn primary" @click="fillInput(item.prompt, true)">直接提问</button>' +
+                  '<button type="button" class="ed-chat-mini-btn" @click="fillInput(item.prompt, false)">填入编辑</button>' +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="ed-chat-rail-foot">' +
+            '<button type="button" class="ed-chat-foot-link" @click="openView(\'engine\')">✦ 双引擎核验台</button>' +
+            '<button type="button" class="ed-chat-foot-link" @click="openView(\'visualizer\')">✦ 几何可视化</button>' +
+          '</div>' +
+        '</div>'
+    }).mount(railHost);
+  }
+
   function bootstrap() {
     if (typeof window.Vue === 'undefined' || !window.Vue.createApp) {
       console.warn('[editorial-vue] Vue 3 runtime 未加载');
@@ -1784,6 +2213,7 @@
     mountHomeStarHub(Vue, StarComp);
     mountVueMatrixPlate(Vue, paletteRef, pushToast);
     mountHomeStructureOptimizer(Vue, pushToast);
+    mountVueChatStudio(Vue, stateRefs, pushToast);
     initEditorialDraftingCanvas(motionState, paletteRef);
     var inter = initEditorialInteractions();
     hookViewTransitions(motionState, function (v) {
