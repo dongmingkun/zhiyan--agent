@@ -6853,3 +6853,312 @@ html[data-theme="dark"] .stu-cog-ring::before {
   background: var(--ed-paper) !important;
   border-color: var(--ed-rule-strong) !important;
 }
+
+/* ============================================================================
+ * 23. Spotlight / Raycast 级 Vue 3 命令目录面板（目录 ⌘K 精装升级）
+ * ============================================================================ */
+.ed-cmd-backdrop {
+  background: rgba(4, 10, 24, 0.62) !important;
+  backdrop-filter: blur(8px) !important;
+  -webkit-backdrop-filter: blur(8px) !important;
+  padding: 9vh 16px 24px !important;
+}
+
+.ed-cmd-dialog {
+  position: relative;
+  max-width: 660px !important;
+  border-radius: 14px !important;
+  background: linear-gradient(180deg, var(--ed-sheet) 0%, var(--ed-stock) 100%) !important;
+  border: 1px solid var(--ed-rule-strong) !important;
+  box-shadow:
+    inset 0 1px 0 var(--ed-inset-highlight),
+    0 28px 70px rgba(2, 8, 22, 0.62),
+    0 0 32px var(--ed-glow) !important;
+}
+
+.ed-cmd-dialog::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent 0%, var(--ed-navy) 35%, var(--ed-brass) 65%, transparent 100%);
+  pointer-events: none;
+}
+
+.ed-cmd-head {
+  padding: 14px 16px !important;
+  gap: 10px !important;
+  background: var(--ed-paper) !important;
+  border-bottom: 1px solid var(--ed-rule) !important;
+}
+
+.ed-cmd-search-ic {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ed-navy);
+  flex-shrink: 0;
+}
+
+.ed-cmd-input {
+  font-size: 15px !important;
+  font-weight: 500;
+  color: var(--ed-ink) !important;
+}
+
+.ed-cmd-clear {
+  border: none;
+  background: transparent;
+  color: var(--ed-ink-3);
+  font-size: 13px;
+  cursor: pointer;
+  padding: 2px 5px;
+}
+
+.ed-cmd-clear:hover {
+  color: var(--ed-ink);
+}
+
+.ed-cmd-count {
+  font-family: var(--ed-mono);
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--ed-rule-strong);
+  background: var(--ed-sheet);
+  color: var(--ed-ink-2);
+  white-space: nowrap;
+}
+
+.ed-cmd-esc {
+  font-family: var(--ed-mono) !important;
+  font-size: 10.5px !important;
+  font-weight: 700;
+  padding: 3px 8px !important;
+  border: 1px solid var(--ed-rule-strong) !important;
+  border-radius: 5px !important;
+  background: var(--ed-sheet) !important;
+  color: var(--ed-ink-2) !important;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.ed-cmd-esc:hover {
+  border-color: var(--ed-navy) !important;
+  color: var(--ed-navy) !important;
+}
+
+/* 分类筛选标签轨道 */
+.ed-cmd-tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 14px;
+  background: var(--ed-stock);
+  border-bottom: 1px solid var(--ed-rule);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.ed-cmd-tabs::-webkit-scrollbar { display: none; }
+
+.ed-cmd-tab {
+  flex-shrink: 0;
+  padding: 4px 11px;
+  border-radius: 6px;
+  border: 1px solid var(--ed-rule);
+  background: var(--ed-paper);
+  color: var(--ed-ink-2);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.ed-cmd-tab:hover:not(.active) {
+  border-color: var(--ed-rule-strong);
+  color: var(--ed-ink);
+  background: var(--ed-wash);
+}
+
+.ed-cmd-tab.active {
+  background: linear-gradient(135deg, var(--ed-navy), var(--ed-brass));
+  border-color: var(--ed-navy);
+  color: var(--ed-on-primary);
+  box-shadow: 0 2px 10px var(--ed-glow);
+}
+
+html[data-ed-palette="academic-paper"] .ed-cmd-tab.active {
+  background: linear-gradient(135deg, #16324F, #21496E);
+  color: #F8F6F0;
+}
+
+/* 精装命令列表与细窄滚动条 */
+.ed-cmd-list {
+  max-height: 416px !important;
+  padding: 8px !important;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ed-rule-strong) transparent;
+}
+
+.ed-cmd-list::-webkit-scrollbar {
+  width: 5px;
+}
+
+.ed-cmd-list::-webkit-scrollbar-thumb {
+  background: var(--ed-rule-strong);
+  border-radius: 999px;
+}
+
+.ed-cmd-row {
+  padding: 9px 12px !important;
+  border-radius: 9px !important;
+  border: 1px solid transparent !important;
+  border-bottom: none !important;
+  transition: background-color 0.14s ease, border-color 0.14s ease, box-shadow 0.16s ease, transform 0.14s var(--ed-ease) !important;
+}
+
+.ed-cmd-row:hover,
+.ed-cmd-row.is-active {
+  background: linear-gradient(95deg, var(--ed-navy-tint) 0%, var(--ed-wash) 100%) !important;
+  border-color: var(--ed-navy) !important;
+  box-shadow: inset 3px 0 0 var(--ed-navy), 0 0 14px var(--ed-glow) !important;
+}
+
+.ed-cmd-left {
+  align-items: center !important;
+  gap: 12px !important;
+}
+
+.ed-cmd-code {
+  width: 44px !important;
+  height: 28px;
+  border-radius: 6px;
+  border: 1px solid var(--ed-rule-strong);
+  background: var(--ed-paper);
+  color: var(--ed-navy) !important;
+  font-size: 11px !important;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+}
+
+.ed-cmd-row.is-active .ed-cmd-code {
+  background: linear-gradient(135deg, var(--ed-navy), var(--ed-brass));
+  border-color: var(--ed-navy);
+  color: var(--ed-on-primary) !important;
+  box-shadow: 0 0 10px var(--ed-glow);
+}
+
+html[data-ed-palette="academic-paper"] .ed-cmd-row.is-active .ed-cmd-code {
+  background: linear-gradient(135deg, #16324F, #21496E);
+  color: #F8F6F0 !important;
+}
+
+.ed-cmd-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ed-cmd-title-line {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.ed-cmd-title {
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  color: var(--ed-ink) !important;
+}
+
+.ed-cmd-cur-tag {
+  font-family: var(--ed-mono);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--ed-pine-tint);
+  color: var(--ed-pine);
+  border: 1px solid rgba(52, 211, 153, 0.36);
+}
+
+.ed-cmd-desc {
+  font-size: 12px !important;
+  color: var(--ed-ink-2) !important;
+  opacity: 0.85;
+}
+
+.ed-cmd-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
+
+.ed-cmd-enter-hint {
+  font-family: var(--ed-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: var(--ed-navy-tint);
+  color: var(--ed-navy);
+  border: 1px solid var(--ed-navy);
+}
+
+.ed-cmd-group {
+  font-size: 11px !important;
+  font-weight: 600;
+  padding: 2px 8px !important;
+  border-radius: 5px !important;
+  border: 1px solid var(--ed-rule-strong) !important;
+  background: var(--ed-paper);
+  color: var(--ed-ink-2) !important;
+}
+
+/* 底部快捷键提示条 */
+.ed-cmd-foot {
+  padding: 10px 16px !important;
+  align-items: center;
+  background: var(--ed-paper) !important;
+  border-top: 1px solid var(--ed-rule) !important;
+}
+
+.ed-cmd-keys {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.ed-cmd-keys kbd {
+  display: inline-block;
+  font-family: var(--ed-mono);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 5px;
+  margin-right: 3px;
+  border-radius: 4px;
+  border: 1px solid var(--ed-rule-strong);
+  background: var(--ed-sheet);
+  color: var(--ed-ink);
+}
+
+.ed-cmd-brand {
+  font-family: var(--ed-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--ed-navy);
+  opacity: 0.82;
+}
