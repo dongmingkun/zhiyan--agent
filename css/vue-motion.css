@@ -7200,3 +7200,113 @@ body.ed-sidebar-force-open .app-container.sidebar-hidden .sidebar {
   color: var(--ed-navy) !important;
   box-shadow: 0 0 12px var(--ed-glow) !important;
 }
+
+/* ============================================================================
+ * 25. 可验证计算引擎 (#view-engine) 表单排布与深色可读性增强
+ * ============================================================================ */
+#view-engine .engine-form label,
+#view-engine #eng-matrix-wrap > label,
+#view-engine #eng-b-wrap > label,
+#view-engine #eng-vec-wrap > label {
+  display: block !important;
+  width: 100%;
+  margin-bottom: 6px;
+  line-height: 1.5;
+}
+
+#view-engine .engine-presets {
+  margin-top: 10px;
+}
+
+#view-engine #eng-task {
+  width: 100%;
+  min-height: 42px;
+  cursor: pointer;
+}
+
+html[data-theme="dark"] #view-engine #eng-task {
+  color-scheme: dark;
+  background: var(--ed-paper) !important;
+  color: var(--ed-ink) !important;
+  border: 1px solid var(--ed-rule-strong) !important;
+}
+
+html[data-theme="dark"] #view-engine #eng-task option {
+  background-color: #0d1626 !important;
+  color: #e6f0ff !important;
+}
+
+html[data-theme="dark"] #view-engine .engine-desc,
+html[data-theme="dark"] #view-engine .eng-code-note,
+html[data-theme="dark"] #view-engine .eng-ai-note {
+  color: var(--ed-ink-2) !important;
+}
+
+html[data-theme="dark"] #view-engine .eng-result-head,
+html[data-theme="dark"] #view-engine .eng-step-detail,
+html[data-theme="dark"] #view-engine .eng-tex {
+  color: var(--ed-ink) !important;
+}
+
+html[data-theme="dark"] #view-engine .eng-verify.ok {
+  background: rgba(16, 185, 129, 0.16) !important;
+  color: #6ee7b7 !important;
+  border: 1px solid rgba(52, 211, 153, 0.38);
+}
+
+html[data-theme="dark"] #view-engine .eng-verify.warn {
+  background: rgba(245, 158, 11, 0.16) !important;
+  color: #fcd34d !important;
+  border: 1px solid rgba(251, 191, 36, 0.38);
+}
+
+html[data-theme="dark"] #view-engine .eng-notes {
+  background: rgba(16, 185, 129, 0.10) !important;
+  border-color: rgba(52, 211, 153, 0.32) !important;
+}
+
+html[data-theme="dark"] #view-engine .eng-notes-title {
+  color: #6ee7b7 !important;
+}
+
+html[data-theme="dark"] #view-engine .eng-notes li {
+  color: #d1fae5 !important;
+}
+
+html[data-theme="dark"] #view-engine .eng-code-result.ok {
+  background: rgba(16, 185, 129, 0.10) !important;
+  border-color: rgba(52, 211, 153, 0.34) !important;
+}
+
+html[data-theme="dark"] #view-engine .eng-code-result.ok .eng-code-result-title {
+  color: #6ee7b7 !important;
+}
+
+html[data-theme="dark"] #view-engine .eng-code-result.warn {
+  background: rgba(245, 158, 11, 0.10) !important;
+  border-color: rgba(251, 191, 36, 0.34) !important;
+}
+
+html[data-theme="dark"] #view-engine .eng-code-result.warn .eng-code-result-title {
+  color: #fcd34d !important;
+}
+
+html[data-theme="dark"] #view-engine .eng-code-result pre {
+  margin: 0;
+  padding: 10px 14px;
+  font-family: var(--ed-mono);
+  font-size: 12px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+html[data-theme="dark"] #view-engine .engine-preset:hover {
+  border-color: var(--ed-navy) !important;
+  background: var(--ed-navy-tint) !important;
+  color: var(--ed-ink) !important;
+}
+
+html[data-theme="dark"] #view-engine .eng-plot img {
+  background: #0b1322 !important;
+  border-color: var(--ed-rule-strong) !important;
+}
