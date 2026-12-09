@@ -6749,3 +6749,107 @@ html[data-ed-palette="academic-paper"] .ed-mod-pill.primary {
     display: none;
   }
 }
+
+/* ============================================================================
+ * 22. 学习画像 (#view-student) 与个人中心全量深色模式可读性补全
+ *     彻底修复 .stu-entry-card、.stu-trend-legend > span 及全部详情子页白底白字
+ * ============================================================================ */
+html[data-theme="dark"] .stu-entry-card,
+html[data-theme="dark"] .stu-quest-card,
+html[data-theme="dark"] .stu-tasks-card,
+html[data-theme="dark"] .stu-badges-card,
+html[data-theme="dark"] .stu-dim-card,
+html[data-theme="dark"] .stu-ch-card,
+html[data-theme="dark"] .stu-ch-kps,
+html[data-theme="dark"] .stu-badge,
+html[data-theme="dark"] .stu-gamif-stat,
+html[data-theme="dark"] .stu-ms-stat,
+html[data-theme="dark"] .stu-legend-item,
+html[data-theme="dark"] .stu-trend-legend > span,
+html[data-theme="dark"] .stu-back-btn,
+html[data-theme="dark"] .stu-weak-tip,
+html[data-theme="dark"] .stu-radar-empty-overlay,
+html[data-theme="dark"] .stu-path-map-node.weak,
+html[data-theme="dark"] .stu-path-map-node.pre,
+html[data-theme="dark"] .stu-error,
+html[data-theme="dark"] .stu-pq-fb.stu-pq-no,
+html[data-theme="dark"] .stu-quest-current,
+html[data-theme="dark"] .stu-task-check,
+html[data-theme="dark"] .profile-pay-btn,
+html[data-theme="dark"] .profile-pay-btn.yearly,
+html[data-theme="dark"] .exam-papers-group {
+  background: var(--ed-sheet) !important;
+  border: 1px solid var(--ed-rule-strong) !important;
+  color: var(--ed-ink) !important;
+  box-shadow: inset 0 1px 0 var(--ed-inset-highlight), 0 4px 16px rgba(2, 8, 22, 0.28) !important;
+}
+
+html[data-theme="dark"] .stu-entry-card:hover,
+html[data-theme="dark"] .stu-back-btn:hover,
+html[data-theme="dark"] .stu-dim-card:hover,
+html[data-theme="dark"] .stu-ch-card:hover,
+html[data-theme="dark"] .profile-pay-btn:hover {
+  background: var(--ed-wash) !important;
+  border-color: var(--ed-navy) !important;
+  box-shadow: 0 0 16px var(--ed-glow) !important;
+}
+
+/* 学习画像卡片内部标题、副标题与元信息确保清晰高对比 */
+html[data-theme="dark"] .stu-entry-card *,
+html[data-theme="dark"] .stu-dim-card *,
+html[data-theme="dark"] .stu-ch-card *,
+html[data-theme="dark"] .stu-quest-card *,
+html[data-theme="dark"] .stu-tasks-card *,
+html[data-theme="dark"] .stu-badges-card *,
+html[data-theme="dark"] .stu-trend-legend > span {
+  color: var(--ed-ink);
+}
+
+html[data-theme="dark"] .stu-entry-title,
+html[data-theme="dark"] .stu-ch-title,
+html[data-theme="dark"] .stu-dim-title {
+  color: var(--ed-ink) !important;
+  font-weight: 700 !important;
+}
+
+html[data-theme="dark"] .stu-entry-desc,
+html[data-theme="dark"] .stu-entry-sub,
+html[data-theme="dark"] .stu-entry-meta {
+  color: var(--ed-ink-2) !important;
+}
+
+html[data-theme="dark"] .stu-entry-arrow,
+html[data-theme="dark"] .stu-entry-action {
+  color: var(--ed-navy) !important;
+}
+
+/* 情绪分图例胶囊与进度条底槽 */
+html[data-theme="dark"] .stu-trend-legend > span {
+  background: var(--ed-paper) !important;
+  color: var(--ed-ink-2) !important;
+  border-radius: 999px !important;
+}
+
+html[data-theme="dark"] .stu-entry-chip,
+html[data-theme="dark"] .stu-task-reward,
+html[data-theme="dark"] .stu-hm-yellow,
+html[data-theme="dark"] .stu-bdg.yellow,
+html[data-theme="dark"] .stu-kp-mastery.stu-hm-yellow {
+  background: var(--ed-burgundy-tint) !important;
+  color: var(--ed-burgundy) !important;
+  border: 1px solid rgba(245, 158, 11, 0.36) !important;
+}
+
+html[data-theme="dark"] .stu-kp-mastery.stu-hm-gray,
+html[data-theme="dark"] .stu-dim-bar,
+html[data-theme="dark"] .stu-style-bar,
+html[data-theme="dark"] .stu-int-bar,
+html[data-theme="dark"] .stu-ch-bar,
+html[data-theme="dark"] .stu-kp-bar,
+html[data-theme="dark"] .stu-quest-track,
+html[data-theme="dark"] .stu-milestone-dot,
+html[data-theme="dark"] .stu-milestone-item::before,
+html[data-theme="dark"] .stu-cog-ring::before {
+  background: var(--ed-paper) !important;
+  border-color: var(--ed-rule-strong) !important;
+}
