@@ -2880,6 +2880,473 @@
     }
   }
 
+  // ---------- 8.10 Vue 3 左侧精装导航控制坞（即时检索模块 + 星图切回 + 4 套配色同步条） ----------
+  function mountVueSidebarDock(Vue, stateRefs, actions) {
+    var sidebar = document.querySelector('.sidebar');
+    if (!sidebar || document.getElementById('vue-sidebar-tools-root')) return;
+    sidebar.classList.add('ed-sidebar-vue-enhanced');
+
+    // 1) 在侧栏头部下方挂载 Vue 3 快速筛选与星图切换条
+    var header = sidebar.querySelector('.sidebar-header');
+    var toolsHost = document.createElement('div');
+    toolsHost.id = 'vue-sidebar-tools-root';
+    toolsHost.className = 'ed-vue-root ed-sb-tools-host';
+    if (header && header.nextSibling) sidebar.insertBefore(toolsHost, header.nextSibling);
+    else sidebar.insertBefore(toolsHost, sidebar.firstChild);
+
+    Vue.createApp({
+      setup: function () {
+        var ref = Vue.ref;
+        var watch = Vue.watch;
+        var query = ref('');
+
+        function applySidebarFilter(val) {
+          var q = (val || '').trim().toLowerCase();
+          var items = sidebar.querySelectorAll('.nav-item');
+          items.forEach(function (el) {
+            if (el.id === 'nav-admin' && el.style.display === 'none' && !el.dataset.edAdminVisible) return;
+            var txt = (el.textContent || '').toLowerCase();
+            var match = !q || txt.indexOf(q) >= 0;
+            el.classList.toggle('ed-sb-hidden', !match);
+          });
+          sidebar.querySelectorAll('.nav-group').forEach(function (grp) {
+            var vis = grp.querySelectorAll('.nav-item:not(.ed-sb-hidden)').length;
+            grp.classList.toggle('ed-sb-hidden', !!q && vis === 0);
+          });
+        }
+
+        watch(query, applySidebarFilter);
+
+        return {
+          query: query,
+          switchToStarMode: function () {
+            if (!stateRefs.starNavMode.value && actions.toggleSidebarMode) {
+              actions.toggleSidebarMode();
+            } else if (actions.openStarOverlay) {
+              actions.openStarOverlay();
+            }
+          }
+        };
+      },
+      template:
+        '<div class="ed-sb-tools">' +
+          '<div class="ed-sb-search-wrap">' +
+            '<input v-model="query" type="text" class="ed-sb-search" placeholder="快速检索侧栏模块…" aria-label="快速检索侧栏模块" />' +
+            '<button v-if="query" type="button" class="ed-sb-clear" @click="query = \'\'" aria-label="清空">✕</button>' +
+          '</div>' +
+          '<button type="button" class="ed-sb-star-btn" @click="switchToStarMode" title="切回全屏动态星状功能导航">✦ 切回全屏星状导航</button>' +
+        '</div>'
+    }).mount(toolsHost);
+
+    // 2) 在侧栏底部挂载 Vue 3 4 套配色同步切换条（替代旧版失步的「学术靛蓝」）
+    var footer = sidebar.querySelector('.sidebar-footer');
+    if (footer && !document.getElementById('vue-sidebar-palette-root')) {
+      var palHost = document.createElement('div');
+      palHost.id = 'vue-sidebar-palette-root';
+      palHost.className = 'ed-vue-root ed-sb-pal-host';
+      footer.insertBefore(palHost, footer.firstChild);
+
+      Vue.createApp({
+        setup: function () {
+          return {
+            palettes: ED_PALETTES,
+            activeKey: stateRefs.palette,
+            pick: function (key) { if (actions.setPalette) actions.setPalette(key); }
+          };
+        },
+        template:
+          '<div class="ed-sb-pal-strip" role="group" aria-label="侧栏快速切换配色">' +
+            '<button v-for="p in palettes" :key="p.key" type="button" class="ed-sb-pal-btn" :class="{ active: activeKey === p.key }" :title="p.name + \' · \' + p.desc" @click="pick(p.key)">' +
+              '<span class="ed-sb-pal-dot" :style="{ background: p.swatches[1], borderColor: p.swatches[2] }"></span>' +
+              '<span>{{ p.name.slice(0, 2) }}</span>' +
+            '</button>' +
+          '</div>'
+      }).mount(palHost);
+    }
+  }
+
+  // ---------- 8.11 Vue 3 全站 12 大功能模块统一增强控制带（跨模块联动 + 实用快捷功能） ----------
+  function mountVueModuleEnhancer(Vue, stateRefs, pushToast) {
+    function openView(id) {
+      if (window.App && typeof App.switchView === 'function') App.switchView(id);
+    }
+
+    // 1) 知识体系：跨 6 章瞬时知识点检索 + 一键联动拓扑/助教
+    function enhanceKnowledge() {
+      var panel = document.getElementById('view-knowledge');
+      if (!panel || document.getElementById('vue-mod-knowledge-root')) return;
+      var header = panel.querySelector('.page-header');
+      var host = document.createElement('div');
+      host.id = 'vue-mod-knowledge-root';
+      host.className = 'ed-vue-root ed-mod-bar-host';
+      if (header && header.nextSibling) panel.insertBefore(host, header.nextSibling);
+      else panel.insertBefore(host, panel.firstChild);
+
+      Vue.createApp({
+        setup: function () {
+          var ref = Vue.ref;
+          var computed = Vue.computed;
+          var q = ref('');
+          var openDrop = ref(false);
+
+          var allSections = computed(function () {
+            var kb = (typeof KnowledgeBase !== 'undefined' && KnowledgeBase.chapters) ? KnowledgeBase.chapters : [];
+            var out = [];
+            kb.forEach(function (ch) {
+              (ch.sections || []).forEach(function (s) {
+                out.push({ id: s.id, title: s.title, chTitle: ch.title, summary: (s.content || '').slice(0, 40) });
+              });
+            });
+            return out;
+          });
+
+          var hits = computed(function () {
+            var kw = q.value.trim().toLowerCase();
+            if (!kw) return [];
+            return allSections.value.filter(function (s) {
+              return (s.title + ' ' + s.chTitle + ' ' + s.summary).toLowerCase().indexOf(kw) >= 0;
+            }).slice(0, 8);
+          });
+
+          function jumpSection(sec) {
+            q.value = '';
+            openDrop.value = false;
+            if (window.App && typeof App.showSection === 'function') App.showSection(sec.id);
+            if (pushToast) pushToast('已定位讲义：' + sec.title, 'info');
+          }
+
+          function askCurrent() {
+            var activeEl = panel.querySelector('.section-item.active');
+            var topic = activeEl ? activeEl.textContent.trim() : '线性代数核心定理体系';
+            jumpToChatWithPrompt('请结合同济版《线性代数》，系统梳理「' + topic + '」的核心定义、定理证明脉络与典型例题。');
+          }
+
+          return {
+            q: q, openDrop: openDrop, hits: hits,
+            jumpSection: jumpSection, askCurrent: askCurrent, openView: openView
+          };
+        },
+        template:
+          '<div class="ed-mod-ribbon">' +
+            '<div class="ed-mod-search-wrap">' +
+              '<input v-model="q" type="text" class="ed-mod-search" placeholder="跨 6 章瞬时检索知识点讲义（如：特征值、正交、秩）…" @focus="openDrop = true" @blur="setTimeout(function(){ openDrop = false; }, 180)" />' +
+              '<div v-if="openDrop && hits.length" class="ed-mod-drop">' +
+                '<button v-for="h in hits" :key="h.id" type="button" class="ed-mod-drop-item" @mousedown.prevent="jumpSection(h)">' +
+                  '<span class="ed-mod-drop-title">{{ h.title }}</span>' +
+                  '<span class="ed-mod-drop-ch">{{ h.chTitle }}</span>' +
+                '</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="ed-mod-actions">' +
+              '<button type="button" class="ed-mod-pill primary" @click="askCurrent">✦ 问助教精讲当前节</button>' +
+              '<button type="button" class="ed-mod-pill" @click="openView(\'topology\')">查看前置拓扑</button>' +
+              '<button type="button" class="ed-mod-pill" @click="openView(\'practice\')">刷对应习题</button>' +
+            '</div>' +
+          '</div>'
+      }).mount(host);
+    }
+
+    // 2) 计算工具：一键填入 5 套经典教学矩阵 + 联动双引擎/可视化
+    function enhanceTools() {
+      var panel = document.getElementById('view-tools');
+      if (!panel || document.getElementById('vue-mod-tools-root')) return;
+      var header = panel.querySelector('.page-header');
+      var host = document.createElement('div');
+      host.id = 'vue-mod-tools-root';
+      host.className = 'ed-vue-root ed-mod-bar-host';
+      if (header && header.nextSibling) panel.insertBefore(host, header.nextSibling);
+      else panel.insertBefore(host, panel.firstChild);
+
+      var PRESETS = [
+        { label: '2×2 教材可逆', r: 2, c: 2, vals: [1, 2, 3, 8] },
+        { label: '2×2 实对称', r: 2, c: 2, vals: [2, 1, 1, 2] },
+        { label: '3×3 上三角', r: 3, c: 3, vals: [2, 1, 3, 0, 4, 2, 0, 0, 5] },
+        { label: '3×3 奇异降秩', r: 3, c: 3, vals: [1, 2, 3, 2, 4, 6, 1, 1, 2] },
+        { label: '3×3 可逆典例', r: 3, c: 3, vals: [1, 2, 0, 0, 1, 1, 1, 0, 2] }
+      ];
+
+      function fillMatrixA(p) {
+        try {
+          if (window.App && App.matrixDims && App.matrixDims.a) {
+            App.matrixDims.a.rows = p.r;
+            App.matrixDims.a.cols = p.c;
+            var rEl = document.getElementById('matrix-a-rows');
+            var cEl = document.getElementById('matrix-a-cols');
+            if (rEl) rEl.textContent = String(p.r);
+            if (cEl) cEl.textContent = String(p.c);
+            if (typeof App.renderMatrixGrid === 'function') App.renderMatrixGrid('a');
+          }
+          setTimeout(function () {
+            var inputs = document.querySelectorAll('#matrix-a-grid input');
+            inputs.forEach(function (inp, i) {
+              if (typeof p.vals[i] !== 'undefined') {
+                inp.value = String(p.vals[i]);
+                inp.dispatchEvent(new Event('input', { bubbles: true }));
+              }
+            });
+            if (pushToast) pushToast('已一键填入矩阵 A：' + p.label, 'success');
+          }, 30);
+        } catch (e) {}
+      }
+
+      function readMatrixAString() {
+        var rows = (window.App && App.matrixDims && App.matrixDims.a && App.matrixDims.a.rows) || 2;
+        var cols = (window.App && App.matrixDims && App.matrixDims.a && App.matrixDims.a.cols) || 2;
+        var inputs = Array.prototype.slice.call(document.querySelectorAll('#matrix-a-grid input'));
+        if (!inputs.length) return '[[1,2],[3,8]]';
+        var arr = [];
+        for (var r = 0; r < rows; r++) {
+          var row = [];
+          for (var c = 0; c < cols; c++) {
+            var el = inputs[r * cols + c];
+            row.push(el && el.value !== '' ? el.value : '0');
+          }
+          arr.push('[' + row.join(', ') + ']');
+        }
+        return '[' + arr.join(', ') + ']';
+      }
+
+      Vue.createApp({
+        setup: function () {
+          return {
+            presets: PRESETS,
+            applyPreset: fillMatrixA,
+            sendToEngine: function () {
+              var ms = readMatrixAString();
+              openView('engine');
+              setTimeout(function () {
+                var eng = document.getElementById('eng-matrix');
+                if (eng) { eng.value = ms; eng.dispatchEvent(new Event('input', { bubbles: true })); }
+                if (pushToast) pushToast('已将矩阵 A 带入双引擎校验台', 'info');
+              }, 120);
+            },
+            askTutor: function () {
+              jumpToChatWithPrompt('请对矩阵 A = ' + readMatrixAString() + ' 进行全面分析：计算行列式、秩、逆矩阵（若存在）与特征值，并逐步验证。');
+            }
+          };
+        },
+        template:
+          '<div class="ed-mod-ribbon">' +
+            '<div class="ed-mod-chip-row">' +
+              '<span class="ed-mod-tag">一键快填矩阵 A</span>' +
+              '<button v-for="p in presets" :key="p.label" type="button" class="ed-mod-chip" @click="applyPreset(p)">{{ p.label }}</button>' +
+            '</div>' +
+            '<div class="ed-mod-actions">' +
+              '<button type="button" class="ed-mod-pill primary" @click="sendToEngine">✦ 送入双引擎核验</button>' +
+              '<button type="button" class="ed-mod-pill" @click="askTutor">让助教逐步推导</button>' +
+            '</div>' +
+          '</div>'
+      }).mount(host);
+    }
+
+    // 3) 可验证计算引擎：一键载入经典双核验样例
+    function enhanceEngine() {
+      var panel = document.getElementById('view-engine');
+      if (!panel || document.getElementById('vue-mod-engine-root')) return;
+      var header = panel.querySelector('.page-header');
+      var host = document.createElement('div');
+      host.id = 'vue-mod-engine-root';
+      host.className = 'ed-vue-root ed-mod-bar-host';
+      if (header && header.nextSibling) panel.insertBefore(host, header.nextSibling);
+      else panel.insertBefore(host, panel.firstChild);
+
+      var SAMPLES = [
+        { label: '二阶求逆验算', matrix: '1 2\n3 8' },
+        { label: '三阶行列式与秩', matrix: '1 2 0\n0 1 1\n1 0 2' },
+        { label: '实对称特征值', matrix: '2 1 0\n1 2 0\n0 0 3' },
+        { label: '奇异不可逆对照', matrix: '1 2\n2 4' }
+      ];
+
+      Vue.createApp({
+        setup: function () {
+          function loadSample(s) {
+            var mx = document.getElementById('eng-matrix');
+            if (mx) {
+              mx.value = s.matrix;
+              mx.dispatchEvent(new Event('input', { bubbles: true }));
+              mx.focus();
+            }
+            if (pushToast) pushToast('已载入核验样例：' + s.label, 'success');
+          }
+          function explainInChat() {
+            var mx = document.getElementById('eng-matrix');
+            var val = (mx && mx.value.trim()) ? mx.value.trim().replace(/\n+/g, '; ') : '1 2; 3 8';
+            jumpToChatWithPrompt('请逐步推导矩阵 [' + val + '] 的解析过程，并与 SymPy/NumPy 数值验证结果对照说明。');
+          }
+          return { samples: SAMPLES, loadSample: loadSample, explainInChat: explainInChat, openView: openView };
+        },
+        template:
+          '<div class="ed-mod-ribbon">' +
+            '<div class="ed-mod-chip-row">' +
+              '<span class="ed-mod-tag">经典核验样例</span>' +
+              '<button v-for="s in samples" :key="s.label" type="button" class="ed-mod-chip" @click="loadSample(s)">{{ s.label }}</button>' +
+            '</div>' +
+            '<div class="ed-mod-actions">' +
+              '<button type="button" class="ed-mod-pill primary" @click="explainInChat">✦ 助教解析当前矩阵</button>' +
+              '<button type="button" class="ed-mod-pill" @click="openView(\'visualizer\')">几何变换直观演示</button>' +
+            '</div>' +
+          '</div>'
+      }).mount(host);
+    }
+
+    // 4) 其余 9 大模块统一 Vue 3 跨模块智能联动控制带
+    var GENERIC_RIBBONS = [
+      {
+        view: 'resources',
+        tag: '文献与样卷直达',
+        chips: [
+          { label: '解析典型样卷题', run: function () { jumpToChatWithPrompt('请为我精选 3 道线性代数期末高频综合大题（涵盖矩阵求逆、线性方程组与正交对角化），并给出标准解答步骤。'); } },
+          { label: '核心公式速查表', run: function () { jumpToChatWithPrompt('请按同济版《线性代数》六章顺序，整理一份考前必背核心公式速查表。'); } }
+        ],
+        actions: [
+          { label: '✦ 查看知识点拓扑', primary: true, run: function () { openView('topology'); } },
+          { label: '进入知识体系', run: function () { openView('knowledge'); } }
+        ]
+      },
+      {
+        view: 'visualizer',
+        tag: '几何直觉联动',
+        chips: [
+          { label: '解释行列式面积缩放', run: function () { jumpToChatWithPrompt('请用二维/三维几何直觉解释行列式 det(A) 的面积/体积缩放倍数及正负号定向含义。'); } },
+          { label: '解释特征向量不变方向', run: function () { jumpToChatWithPrompt('在线性变换动画中，为什么绝大多数向量都会偏转方向，而特征向量始终停留在原直线上？'); } }
+        ],
+        actions: [
+          { label: '✦ 首页 2D 变换图版', primary: true, run: function () { openView('home'); } },
+          { label: '双引擎数值校验', run: function () { openView('engine'); } }
+        ]
+      },
+      {
+        view: 'workflow',
+        tag: '工作流快速定位',
+        chips: [
+          { label: '自动出题', run: function () { var el = document.getElementById('wf-card-quiz'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } },
+          { label: '分步解题', run: function () { var el = document.getElementById('wf-card-solve') || document.getElementById('wf-card-vision'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } },
+          { label: '错因诊断', run: function () { var el = document.getElementById('wf-card-diagnose'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } }
+        ],
+        actions: [
+          { label: '✦ 进入智能问答工作台', primary: true, run: function () { openView('chat'); } },
+          { label: '查看错题本', run: function () { openView('mistakes'); } }
+        ]
+      },
+      {
+        view: 'quiz',
+        tag: '评测闭环导航',
+        chips: [
+          { label: '启动入门自适应诊断', run: function () { if (window.QuizUI && typeof QuizUI.startAdaptiveQuiz === 'function') QuizUI.startAdaptiveQuiz(); else if (pushToast) pushToast('请在下方选择测试模式开始', 'info'); } },
+          { label: '考前薄弱点排查', run: function () { openView('topology'); } }
+        ],
+        actions: [
+          { label: '✦ 查看学习画像', primary: true, run: function () { openView('student'); } },
+          { label: '前往练习题库', run: function () { openView('practice'); } }
+        ]
+      },
+      {
+        view: 'practice',
+        tag: '刷题增效联动',
+        chips: [
+          { label: '总结易错题型套路', run: function () { jumpToChatWithPrompt('请总结线性代数练习中最容易丢分的 5 类高频陷阱题，并给出避坑口诀。'); } }
+        ],
+        actions: [
+          { label: '✦ 进入错题本复盘', primary: true, run: function () { openView('mistakes'); } },
+          { label: '前往测试中心', run: function () { openView('quiz'); } }
+        ]
+      },
+      {
+        view: 'student',
+        tag: '学情驱动行动',
+        chips: [
+          { label: '生成今日提分计划', run: function () { jumpToChatWithPrompt('请基于矩阵可逆性、线性方程组和特征值三个高分值模块，为我制定一份 30 分钟高效复习计划。'); } }
+        ],
+        actions: [
+          { label: '✦ 拓扑图定位薄弱前置', primary: true, run: function () { openView('topology'); } },
+          { label: '查看间隔复习队列', run: function () { openView('review'); } }
+        ]
+      },
+      {
+        view: 'mistakes',
+        tag: '错题消灭闭环',
+        chips: [
+          { label: '助教诊断错因根源', run: function () { jumpToChatWithPrompt('我在矩阵求逆和特征值计算中经常符号出错，请帮我梳理系统化的自检验证步骤。'); } }
+        ],
+        actions: [
+          { label: '✦ 拓扑图溯源前置漏洞', primary: true, run: function () { openView('topology'); } },
+          { label: '间隔复习计划', run: function () { openView('review'); } }
+        ]
+      },
+      {
+        view: 'review',
+        tag: '遗忘曲线调度',
+        chips: [
+          { label: '快速回顾六章核心结论', run: function () { jumpToChatWithPrompt('请用 6 条精炼结论带我快速过一遍线性代数六章的主干知识脉络。'); } }
+        ],
+        actions: [
+          { label: '✦ 前往错题本专项巩固', primary: true, run: function () { openView('mistakes'); } },
+          { label: '查看学习画像', run: function () { openView('student'); } }
+        ]
+      },
+      {
+        view: 'history',
+        tag: '轨迹回溯联动',
+        chips: [],
+        actions: [
+          { label: '✦ 开启新一轮问答', primary: true, run: function () { openView('chat'); } },
+          { label: '返回全屏星图', run: function () { openView('home'); } }
+        ]
+      },
+      {
+        view: 'friends',
+        tag: '同伴协作空间',
+        chips: [],
+        actions: [
+          { label: '✦ 返回智能问答', primary: true, run: function () { openView('chat'); } },
+          { label: '查看个人空间', run: function () { openView('profile'); } }
+        ]
+      },
+      {
+        view: 'profile',
+        tag: '个人学习中枢',
+        chips: [],
+        actions: [
+          { label: '✦ 查看八维学习画像', primary: true, run: function () { openView('student'); } },
+          { label: '返回全屏星图', run: function () { openView('home'); } }
+        ]
+      }
+    ];
+
+    function mountGenericRibbon(cfg) {
+      var panel = document.getElementById('view-' + cfg.view);
+      var hostId = 'vue-mod-' + cfg.view + '-root';
+      if (!panel || document.getElementById(hostId)) return;
+      var header = panel.querySelector('.page-header');
+      var host = document.createElement('div');
+      host.id = hostId;
+      host.className = 'ed-vue-root ed-mod-bar-host';
+      if (header && header.nextSibling) panel.insertBefore(host, header.nextSibling);
+      else panel.insertBefore(host, panel.firstChild);
+
+      Vue.createApp({
+        setup: function () {
+          return { cfg: cfg };
+        },
+        template:
+          '<div class="ed-mod-ribbon">' +
+            '<div class="ed-mod-chip-row">' +
+              '<span class="ed-mod-tag">{{ cfg.tag }}</span>' +
+              '<button v-for="c in cfg.chips" :key="c.label" type="button" class="ed-mod-chip" @click="c.run">{{ c.label }}</button>' +
+            '</div>' +
+            '<div class="ed-mod-actions">' +
+              '<button v-for="a in cfg.actions" :key="a.label" type="button" class="ed-mod-pill" :class="{ primary: a.primary }" @click="a.run">{{ a.label }}</button>' +
+            '</div>' +
+          '</div>'
+      }).mount(host);
+    }
+
+    enhanceKnowledge();
+    enhanceTools();
+    enhanceEngine();
+    GENERIC_RIBBONS.forEach(mountGenericRibbon);
+  }
+
   function bootstrap() {
     if (typeof window.Vue === 'undefined' || !window.Vue.createApp) {
       console.warn('[editorial-vue] Vue 3 runtime 未加载');
@@ -2969,6 +3436,12 @@
     mountHomeStructureOptimizer(Vue, pushToast);
     mountVueChatStudio(Vue, stateRefs, pushToast);
     mountVueTopologyStudio(Vue, paletteRef, pushToast);
+    mountVueSidebarDock(Vue, stateRefs, {
+      toggleSidebarMode: toggleSidebarMode,
+      openStarOverlay: function () { if (overlay) overlay.openStarOverlay(); },
+      setPalette: setPalette
+    });
+    mountVueModuleEnhancer(Vue, stateRefs, pushToast);
     initEditorialDraftingCanvas(motionState, paletteRef);
     var inter = initEditorialInteractions();
     hookViewTransitions(motionState, function (v) {
