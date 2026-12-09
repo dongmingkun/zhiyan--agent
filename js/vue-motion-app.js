@@ -285,7 +285,7 @@
     if (!home || document.getElementById('vue-star-hub-root')) return;
 
     var section = document.createElement('section');
-    section.className = 'home-section ed-star-section';
+    section.className = 'home-section ed-star-section ed-vue-root';
     section.id = 'vue-star-hub-root';
 
     var hero = home.querySelector('.home-hero');
@@ -616,7 +616,7 @@
     if (!home || document.getElementById('vue-matrix-lab-root')) return;
 
     var section = document.createElement('section');
-    section.className = 'home-section ed-plate-section';
+    section.className = 'home-section ed-plate-section ed-vue-root';
     section.id = 'vue-matrix-lab-root';
 
     var personalSec = home.querySelector('.home-personal-section');
@@ -959,6 +959,7 @@
 
     var host = document.createElement('div');
     host.id = 'vue-global-overlay-root';
+    host.className = 'ed-vue-root';
     document.body.appendChild(host);
 
     var ref = Vue.ref;
@@ -1151,11 +1152,40 @@
     };
   }
 
+  // ---------- 0. 防止 KaTeX auto-render 破坏 Vue 3 Fragment 锚点节点 ----------
+  function protectVueFromKatex() {
+    function wrapRenderMath() {
+      if (typeof window.renderMathInElement === 'function' && !window.renderMathInElement._edProtected) {
+        var origRmi = window.renderMathInElement;
+        var wrapped = function (el, opts) {
+          var nextOpts = Object.assign({}, opts || {});
+          var ignored = Array.isArray(nextOpts.ignoredClasses) ? nextOpts.ignoredClasses.slice() : [];
+          if (ignored.indexOf('ed-vue-root') < 0) ignored.push('ed-vue-root');
+          nextOpts.ignoredClasses = ignored;
+          return origRmi(el, nextOpts);
+        };
+        wrapped._edProtected = true;
+        window.renderMathInElement = wrapped;
+      }
+    }
+    wrapRenderMath();
+    if (window.App && typeof App.renderLatexInElement === 'function' && !App.renderLatexInElement._edProtected) {
+      var origLatex = App.renderLatexInElement.bind(App);
+      var wrappedLatex = function (el) {
+        wrapRenderMath();
+        return origLatex(el);
+      };
+      wrappedLatex._edProtected = true;
+      App.renderLatexInElement = wrappedLatex;
+    }
+  }
+
   function bootstrap() {
     if (typeof window.Vue === 'undefined' || !window.Vue.createApp) {
       console.warn('[editorial-vue] Vue 3 runtime 未加载');
       return;
     }
+    protectVueFromKatex();
 
     var prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var saved = '';
