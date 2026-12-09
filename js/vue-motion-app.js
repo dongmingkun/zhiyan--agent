@@ -1291,6 +1291,123 @@
     };
   }
 
+  // ---------- 8.5 首页结构精简编排 + Vue 3 按需查阅学术档案栏 ----------
+  function mountHomeStructureOptimizer(Vue, pushToast) {
+    var home = document.getElementById('view-home');
+    if (!home || document.getElementById('vue-dossier-root')) return;
+
+    // 1) 将「今日学习建议」与「我的学习概览」并排组合为紧凑 2 列学习工作带
+    var personalSec = home.querySelector('.home-personal-section');
+    var statsContainer = document.getElementById('home-stats-container');
+    var statsSec = statsContainer ? statsContainer.closest('.home-section') : null;
+    var starHub = document.getElementById('vue-star-hub-root');
+
+    if (personalSec && statsSec && personalSec !== statsSec) {
+      var studyRow = document.createElement('div');
+      studyRow.className = 'ed-home-study-row';
+      if (starHub && starHub.nextSibling) {
+        home.insertBefore(studyRow, starHub.nextSibling);
+      } else {
+        home.appendChild(studyRow);
+      }
+      studyRow.appendChild(personalSec);
+      studyRow.appendChild(statsSec);
+
+      // 确保图 1 紧跟在双栏学习工作带之后
+      var matrixLab = document.getElementById('vue-matrix-lab-root');
+      if (matrixLab) {
+        if (studyRow.nextSibling) home.insertBefore(matrixLab, studyRow.nextSibling);
+        else home.appendChild(matrixLab);
+      }
+    }
+
+    // 2) 将 6 个超长宣讲/实测/架构区块纳管并默认折叠，避免首页过长影响日常学习体验
+    var demoSec = home.querySelector('.home-demo-section');
+    var qaArgSec = home.querySelector('.home-qa-arg-section');
+    var feedbackSec = home.querySelector('.home-feedback-section');
+    var roadmapSec = home.querySelector('.home-roadmap-section');
+    var archGrid = home.querySelector('.home-arch-grid');
+    var archSec = archGrid ? archGrid.closest('.home-section') : null;
+    var sceneGrid = home.querySelector('.home-scene-grid');
+    var sceneSec = sceneGrid ? sceneGrid.closest('.home-section') : null;
+
+    var groups = {
+      demo: [demoSec, qaArgSec].filter(Boolean),
+      feedback: [feedbackSec].filter(Boolean),
+      arch: [archSec, sceneSec].filter(Boolean),
+      roadmap: [roadmapSec].filter(Boolean)
+    };
+
+    var allManaged = [];
+    Object.keys(groups).forEach(function (k) {
+      groups[k].forEach(function (el) {
+        el.classList.add('ed-dossier-managed');
+        el.classList.remove('ed-dossier-open');
+        allManaged.push(el);
+      });
+    });
+
+    if (!allManaged.length) return;
+
+    // 3) 在图 1 下方挂载 Vue 3 按需查阅学术档案栏
+    var dossierHost = document.createElement('section');
+    dossierHost.id = 'vue-dossier-root';
+    dossierHost.className = 'ed-dossier-section ed-vue-root';
+    var anchorAfter = document.getElementById('vue-matrix-lab-root') || home.querySelector('.ed-home-study-row') || starHub;
+    if (anchorAfter && anchorAfter.nextSibling) {
+      home.insertBefore(dossierHost, anchorAfter.nextSibling);
+    } else {
+      home.appendChild(dossierHost);
+    }
+
+    var TABS = [
+      { key: 'demo', label: '效果演示与核验案例' },
+      { key: 'feedback', label: '真实用户测评 (4)' },
+      { key: 'arch', label: '技术架构与场景' },
+      { key: 'roadmap', label: '课程推广路线' }
+    ];
+
+    Vue.createApp({
+      setup: function () {
+        var activeTab = Vue.ref('');
+
+        function toggleTab(key) {
+          var next = activeTab.value === key ? '' : key;
+          activeTab.value = next;
+          allManaged.forEach(function (el) { el.classList.remove('ed-dossier-open'); });
+          if (next && groups[next]) {
+            groups[next].forEach(function (el) {
+              el.classList.add('ed-dossier-open');
+              el.classList.add('is-visible');
+              if (window.App && typeof App.renderLatexInElement === 'function') {
+                try { App.renderLatexInElement(el); } catch (e) {}
+              }
+            });
+            var first = groups[next][0];
+            if (first && first.scrollIntoView) {
+              setTimeout(function () { first.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 60);
+            }
+          } else if (!next && pushToast) {
+            pushToast('已收起系统档案详情，保持首页清爽', 'info');
+          }
+        }
+
+        return { tabs: TABS, activeTab: activeTab, toggleTab: toggleTab };
+      },
+      template:
+        '<div class="ed-dossier-bar">' +
+          '<div class="ed-dossier-lead">' +
+            '<div class="ed-dossier-title">系统论证、实测反馈与技术档案</div>' +
+            '<div class="ed-dossier-sub">默认收起以保持首页精简高效，点击下方条目按需展开查阅</div>' +
+          '</div>' +
+          '<div class="ed-dossier-tabs">' +
+            '<button v-for="t in tabs" :key="t.key" type="button" class="ed-dossier-tab" :class="{ active: activeTab === t.key }" @click="toggleTab(t.key)">{{ t.label }}</button>' +
+            '<button v-if="activeTab" type="button" class="ed-dossier-tab" @click="toggleTab(activeTab)">收起</button>' +
+          '</div>' +
+        '</div>'
+    }).mount(dossierHost);
+  }
+
   function bootstrap() {
     if (typeof window.Vue === 'undefined' || !window.Vue.createApp) {
       console.warn('[editorial-vue] Vue 3 runtime 未加载');
@@ -1350,6 +1467,7 @@
 
     mountHomeStarHub(Vue, StarComp);
     mountVueMatrixPlate(Vue, pushToast);
+    mountHomeStructureOptimizer(Vue, pushToast);
     initEditorialDraftingCanvas(motionState);
     var inter = initEditorialInteractions();
     hookViewTransitions(motionState, function (v) {
