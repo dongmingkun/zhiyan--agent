@@ -76,7 +76,7 @@ cp .env.example .env
 | 页面 | `index.html` | 首页及各功能视图，保持原脚本加载顺序 |
 | 前端逻辑 | `js/` | 主应用已按功能域拆分为 `app-01`~`app-14`（2026-09-11），其余脚本保留线上 `v3.19` 文件名 |
 | 页面样式 | `css/` | 主样式已按功能域拆分为 `style-01`~`style-12`（2026-09-11），按原顺序加载，层叠顺序不变 |
-| 第三方静态库 | `lib/katex/` | 公式渲染 KaTeX 0.16.9 与字体（随附许可证） |
+| 第三方静态库 | `lib/katex/`、`lib/vue/`、`lib/echarts/`、`lib/three/` | 公式渲染 KaTeX、Vue 3 生产运行时、图表与 3D 渲染（均本地化并随附许可证） |
 | 应用安装 | `manifest.json`、`sw.js`、`assets/icons/` | PWA 元数据、缓存与图标 |
 | 维护工具 | `scripts/` | 语料导出、数据维护、检查工具；按说明单独执行 |
 | 训练工具与导出 | `training/` | 自学习脚本、SFT 生成与可选 LoRA 微调 |
@@ -119,6 +119,7 @@ cp .env.example .env
 | `js/social.js` | 社区与交流界面 |
 | `js/config.js` | 前端 API 地址，同源部署保持空值 |
 | `js/floating-formulas.js` | 公式背景装饰 |
+| `js/vue-motion-app.js`、`css/vue-motion.css` | Vue 3 动态前端与交互动效层（交互式 2×2 线性变换实验室、流光向量场背景、视图弹性切换、Ctrl+K 快捷命令面板与动态通知栈） |
 
 大文件中仍有正在使用的功能代码及兼容样式。本次只删除能够证明无引用或等价冗余的内容；同名选择器、不同字体格式、不同算法实现不自动视为重复。
 
