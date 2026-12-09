@@ -2284,9 +2284,17 @@ body.ed-motion-reduced .ed-star-ray-active {
   color: var(--ed-navy) !important;
 }
 
-.bottom-tab.active::before,
-.mobile-mode .bottom-tab.active::after {
+.bottom-tab.active::before {
   background: var(--ed-navy) !important;
+  width: 22px !important;
+  height: 2px !important;
+  top: 0 !important;
+  border-radius: 0 0 2px 2px !important;
+}
+
+.bottom-tab.active::after,
+.mobile-mode .bottom-tab.active::after {
+  display: none !important;
 }
 
 .bottom-tab .bottom-tab-badge {
@@ -2294,19 +2302,33 @@ body.ed-motion-reduced .ed-star-ray-active {
   color: #FAF7F2 !important;
   border: 1.5px solid var(--ed-sheet) !important;
   box-shadow: none !important;
+  width: auto !important;
+  min-width: 17px !important;
+  height: 17px !important;
+  padding: 0 4px !important;
+  font-size: 9.5px !important;
+  line-height: 14px !important;
+  top: -5px !important;
+  right: -9px !important;
 }
 
 @media (max-width: 768px) {
-  /* 顶部导航栏固定吸顶，彻底解决在微信/手机浏览器内被顶边裁切的问题 */
+  /* 顶部导航栏固定吸顶（fixed 绕开 .main-content overflow-x: hidden 对 sticky 的失效） */
   .ed-topbar {
-    position: sticky !important;
+    position: fixed !important;
     top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
     z-index: 9500 !important;
-    height: 48px !important;
-    padding: 0 12px !important;
-    padding-top: env(safe-area-inset-top, 0px) !important;
+    height: calc(48px + env(safe-area-inset-top, 0px)) !important;
+    padding: env(safe-area-inset-top, 0px) 12px 0 !important;
     gap: 8px !important;
-    box-shadow: 0 1px 6px rgba(20, 25, 33, 0.05);
+    box-shadow: 0 1px 6px rgba(20, 25, 33, 0.06);
+  }
+
+  body.ed-star-nav-mode .main-content {
+    padding-top: calc(48px + env(safe-area-inset-top, 0px)) !important;
   }
 
   .ed-topbar-name {
