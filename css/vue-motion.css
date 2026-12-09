@@ -6193,3 +6193,556 @@ html[data-ed-palette="academic-paper"] .ed-topo-node {
     bottom: calc(56px + env(safe-area-inset-bottom, 0px));
   }
 }
+
+/* ============================================================================
+ * 21. 左侧精装导航控制坞 + 全站 12 大功能模块统一科技前沿样式精修
+ * ============================================================================ */
+
+/* 桌面端处于列表侧栏模式时，隐藏左上角多余的悬浮「菜单」块 */
+@media (min-width: 769px) {
+  body:not(.ed-star-nav-mode) #sidebarToggle,
+  body:not(.ed-star-nav-mode) .sidebar-toggle {
+    display: none !important;
+  }
+}
+
+/* 隐藏左侧栏底部失步的旧版「学术靛蓝」主题选择器，由 Vue 3 四色快捷条无缝接管 */
+.sidebar.ed-sidebar-vue-enhanced .theme-switcher {
+  display: none !important;
+}
+
+.sidebar.ed-sidebar-vue-enhanced {
+  background: linear-gradient(180deg, var(--ed-stock) 0%, var(--ed-paper) 100%) !important;
+  border-right: 1px solid var(--ed-rule-strong) !important;
+}
+
+.sidebar.ed-sidebar-vue-enhanced .sidebar-header {
+  padding: 14px 14px 12px !important;
+}
+
+.sidebar.ed-sidebar-vue-enhanced .sidebar-logo .logo-icon {
+  width: 34px !important;
+  height: 34px !important;
+  border-radius: 8px !important;
+  border: 1.5px solid var(--ed-navy) !important;
+  background: var(--ed-navy-tint) !important;
+  box-shadow: 0 0 12px var(--ed-glow) !important;
+}
+
+/* 侧栏 Vue 3 检索 + 切回星图控制区 */
+.ed-sb-tools-host {
+  flex-shrink: 0;
+  padding: 10px 10px 8px;
+  border-bottom: 1px solid var(--ed-rule);
+}
+
+.ed-sb-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.ed-sb-search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.ed-sb-search {
+  width: 100%;
+  padding: 6px 26px 6px 10px !important;
+  border-radius: 7px !important;
+  border: 1px solid var(--ed-rule-strong) !important;
+  background: var(--ed-paper) !important;
+  color: var(--ed-ink) !important;
+  font-size: 12px !important;
+  outline: none;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.ed-sb-search:focus {
+  border-color: var(--ed-navy) !important;
+  box-shadow: 0 0 0 2px var(--ed-glow) !important;
+}
+
+.ed-sb-search::placeholder {
+  color: var(--ed-ink-3) !important;
+}
+
+.ed-sb-clear {
+  position: absolute;
+  right: 6px;
+  border: none;
+  background: transparent;
+  color: var(--ed-ink-3);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.ed-sb-star-btn {
+  width: 100%;
+  padding: 6px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--ed-navy);
+  background: linear-gradient(135deg, var(--ed-navy-tint), var(--ed-brass-tint));
+  color: var(--ed-navy);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 var(--ed-inset-highlight), 0 0 10px var(--ed-glow);
+  transition: all 0.16s var(--ed-ease);
+}
+
+.ed-sb-star-btn:hover {
+  background: linear-gradient(135deg, var(--ed-navy), var(--ed-brass));
+  color: var(--ed-on-primary);
+  box-shadow: 0 0 16px var(--ed-glow-strong);
+}
+
+/* 细窄科技感滚动条 */
+.sidebar.ed-sidebar-vue-enhanced .nav-list {
+  padding: 6px 0 !important;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ed-rule-strong) transparent;
+}
+
+.sidebar.ed-sidebar-vue-enhanced .nav-list::-webkit-scrollbar {
+  width: 4px;
+}
+
+.sidebar.ed-sidebar-vue-enhanced .nav-list::-webkit-scrollbar-thumb {
+  background: var(--ed-rule-strong);
+  border-radius: 999px;
+}
+
+.ed-sb-hidden {
+  display: none !important;
+}
+
+/* 左侧分组标题精修 */
+.sidebar.ed-sidebar-vue-enhanced .nav-group .nav-group-label,
+.sidebar.ed-sidebar-vue-enhanced .nav-section-label {
+  padding: 10px 14px 4px !important;
+  font-family: var(--ed-mono) !important;
+  font-size: 10.5px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.1em !important;
+  color: var(--ed-ink-3) !important;
+  text-transform: uppercase;
+}
+
+/* 左侧每一个导航按键升级为精装宝石微光按钮（彻底修复双高亮错乱） */
+.sidebar.ed-sidebar-vue-enhanced .nav-item,
+.sidebar.ed-sidebar-vue-enhanced .nav-group .nav-item {
+  margin: 3px 9px !important;
+  padding: 7px 10px !important;
+  border-radius: 8px !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  transition: transform 0.16s var(--ed-ease), background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.18s ease !important;
+}
+
+.sidebar.ed-sidebar-vue-enhanced .nav-item:not(.active) > span:last-child,
+.sidebar.ed-sidebar-vue-enhanced .nav-group .nav-item:not(.active) > span:last-child,
+.sidebar.ed-sidebar-vue-enhanced .nav-item.nav-home:not(.active) > span:last-child {
+  color: var(--ed-ink-2) !important;
+  font-weight: 500 !important;
+  filter: none !important;
+}
+
+.sidebar.ed-sidebar-vue-enhanced .nav-item .nav-icon,
+.sidebar.ed-sidebar-vue-enhanced .nav-group .nav-sub .nav-item .nav-icon,
+.sidebar.ed-sidebar-vue-enhanced .nav-item.nav-home .nav-icon {
+  width: 26px !important;
+  height: 26px !important;
+  border-radius: 6px !important;
+  border: 1px solid var(--ed-rule) !important;
+  background: var(--ed-paper) !important;
+  color: var(--ed-ink-3) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0 !important;
+  transition: all 0.16s ease !important;
+}
+
+.sidebar.ed-sidebar-vue-enhanced .nav-item .nav-icon svg {
+  width: 15px !important;
+  height: 15px !important;
+}
+
+.sidebar.ed-sidebar-vue-enhanced .nav-item:hover:not(.active) {
+  background: linear-gradient(95deg, var(--ed-wash) 0%, var(--ed-sheet) 100%) !important;
+  border-color: var(--ed-rule-strong) !important;
+  transform: translateX(3px) !important;
+  box-shadow: inset 0 1px 0 var(--ed-inset-highlight), 0 3px 10px rgba(2, 8, 22, 0.22) !important;
+}
+
+.sidebar.ed-sidebar-vue-enhanced .nav-item:hover:not(.active) .nav-icon {
+  border-color: var(--ed-navy) !important;
+  color: var(--ed-navy) !important;
+  background: var(--ed-navy-tint) !important;
+}
+
+.sidebar.ed-sidebar-vue-enhanced .nav-item:hover:not(.active) > span:last-child {
+  color: var(--ed-ink) !important;
+}
+
+/* 左侧当前激活按钮：发光渐变左指示条 + 霓虹图标徽章 */
+.sidebar.ed-sidebar-vue-enhanced .nav-item.active,
+.sidebar.ed-sidebar-vue-enhanced .nav-group .nav-item.active {
+  background: linear-gradient(95deg, var(--ed-navy-tint) 0%, var(--ed-sheet) 100%) !important;
+  border: 1px solid var(--ed-navy) !important;
+  box-shadow:
+    inset 3.5px 0 0 var(--ed-navy),
+    inset 0 1px 0 var(--ed-inset-highlight),
+    0 0 16px var(--ed-glow) !important;
+}
+
+.sidebar.ed-sidebar-vue-enhanced .nav-item.active .nav-icon,
+.sidebar.ed-sidebar-vue-enhanced .nav-group .nav-sub .nav-item.active .nav-icon {
+  background: linear-gradient(135deg, var(--ed-navy), var(--ed-brass)) !important;
+  border-color: var(--ed-navy) !important;
+  color: var(--ed-on-primary) !important;
+  box-shadow: 0 0 10px var(--ed-glow) !important;
+}
+
+.sidebar.ed-sidebar-vue-enhanced .nav-item.active > span:last-child,
+.sidebar.ed-sidebar-vue-enhanced .nav-group .nav-item.active > span:last-child {
+  color: var(--ed-navy) !important;
+  font-weight: 700 !important;
+  filter: none !important;
+}
+
+.sidebar.ed-sidebar-vue-enhanced .nav-item-note {
+  margin-left: auto !important;
+  font-family: var(--ed-mono) !important;
+  font-size: 9.5px !important;
+  padding: 2px 6px !important;
+  border-radius: 4px !important;
+  border: 1px solid var(--ed-rule-strong) !important;
+  background: var(--ed-paper) !important;
+  color: var(--ed-navy) !important;
+}
+
+/* 侧栏底部 Vue 3 四色快捷切换条 */
+.ed-sb-pal-host {
+  width: 100%;
+}
+
+.ed-sb-pal-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  padding: 3px;
+  border-radius: 8px;
+  background: var(--ed-paper);
+  border: 1px solid var(--ed-rule-strong);
+}
+
+.ed-sb-pal-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 5px 3px;
+  border-radius: 5px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ed-ink-2);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.ed-sb-pal-btn:hover {
+  background: var(--ed-wash);
+  color: var(--ed-ink);
+}
+
+.ed-sb-pal-btn.active {
+  background: var(--ed-navy-tint);
+  border-color: var(--ed-navy);
+  color: var(--ed-navy);
+  box-shadow: 0 0 8px var(--ed-glow);
+}
+
+.ed-sb-pal-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1px solid transparent;
+  flex-shrink: 0;
+}
+
+/* ---- 21.2 全站 12 大功能模块统一 Vue 3 智能控制带 ---- */
+.ed-mod-bar-host {
+  width: 100%;
+  max-width: 1260px;
+  margin: 12px auto 10px;
+  padding: 0 clamp(12px, 2vw, 24px);
+  flex-shrink: 0;
+}
+
+.ed-mod-ribbon {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  flex-wrap: wrap;
+  padding: 9px 14px;
+  border-radius: 9px;
+  border: 1px solid var(--ed-rule-strong);
+  background: linear-gradient(180deg, var(--ed-stock) 0%, var(--ed-sheet) 100%);
+  box-shadow: inset 0 1px 0 var(--ed-inset-highlight), 0 4px 16px rgba(2, 8, 22, 0.20);
+}
+
+.ed-mod-chip-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.ed-mod-tag {
+  font-family: var(--ed-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  padding: 3px 8px;
+  border-radius: 5px;
+  background: var(--ed-navy-tint);
+  border: 1px solid var(--ed-rule-strong);
+  color: var(--ed-navy);
+  white-space: nowrap;
+}
+
+.ed-mod-chip {
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--ed-rule-strong);
+  background: var(--ed-paper);
+  color: var(--ed-ink-2);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.16s var(--ed-ease);
+}
+
+.ed-mod-chip:hover {
+  border-color: var(--ed-navy);
+  color: var(--ed-navy);
+  background: var(--ed-navy-tint);
+  transform: translateY(-1px);
+}
+
+.ed-mod-search-wrap {
+  position: relative;
+  flex: 1 1 280px;
+  max-width: 440px;
+}
+
+.ed-mod-search {
+  width: 100%;
+  padding: 6px 12px !important;
+  border-radius: 7px !important;
+  border: 1px solid var(--ed-rule-strong) !important;
+  background: var(--ed-paper) !important;
+  color: var(--ed-ink) !important;
+  font-size: 12.5px !important;
+  outline: none;
+}
+
+.ed-mod-search:focus {
+  border-color: var(--ed-navy) !important;
+  box-shadow: 0 0 0 2px var(--ed-glow) !important;
+}
+
+.ed-mod-drop {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 9500;
+  max-height: 290px;
+  overflow-y: auto;
+  border-radius: 8px;
+  border: 1px solid var(--ed-rule-strong);
+  background: var(--ed-sheet);
+  box-shadow: 0 14px 36px rgba(2, 8, 22, 0.50);
+  padding: 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.ed-mod-drop-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: var(--ed-ink);
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ed-mod-drop-item:hover {
+  background: var(--ed-navy-tint);
+  color: var(--ed-navy);
+}
+
+.ed-mod-drop-title { font-weight: 600; }
+.ed-mod-drop-ch { font-family: var(--ed-mono); font-size: 10.5px; color: var(--ed-ink-3); white-space: nowrap; }
+
+.ed-mod-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.ed-mod-pill {
+  padding: 5px 11px;
+  border-radius: 7px;
+  border: 1px solid var(--ed-rule-strong);
+  background: linear-gradient(180deg, var(--ed-wash) 0%, var(--ed-sheet) 100%);
+  color: var(--ed-ink);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: inset 0 1px 0 var(--ed-inset-highlight);
+  transition: all 0.16s var(--ed-ease);
+}
+
+.ed-mod-pill:hover {
+  border-color: var(--ed-navy);
+  color: var(--ed-navy);
+  transform: translateY(-1px);
+  box-shadow: 0 0 12px var(--ed-glow);
+}
+
+.ed-mod-pill.primary {
+  background: linear-gradient(135deg, var(--ed-navy) 0%, var(--ed-brass) 100%);
+  border-color: var(--ed-navy);
+  color: var(--ed-on-primary);
+  font-weight: 700;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 3px 12px var(--ed-glow);
+}
+
+html[data-ed-palette="academic-paper"] .ed-mod-pill.primary {
+  background: linear-gradient(135deg, #16324F, #21496E);
+  color: #F8F6F0;
+}
+
+/* ---- 21.3 全站 12 大功能模块统一精装卡片、按钮与头部风格 ---- */
+.view-panel > .page-header {
+  border-bottom: 1px solid var(--ed-rule-strong) !important;
+  background: linear-gradient(180deg, var(--ed-stock) 0%, var(--ed-paper) 100%) !important;
+  padding: 16px clamp(16px, 2.4vw, 28px) !important;
+}
+
+.view-panel > .page-header h1 {
+  font-family: var(--ed-serif) !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.02em;
+}
+
+/* 知识体系、计算工具、几何可视化、测试、练习、错题、复习、画像、资源、历史、好友、个人空间卡片统一科技玻璃边框 */
+.tool-card,
+.viz-section,
+.knowledge-sidebar,
+.knowledge-detail,
+.quiz-mode-card,
+.practice-card,
+.mistake-item,
+.review-card,
+.history-item,
+.profile-card,
+.friends-card,
+.resources-card {
+  background: var(--ed-sheet) !important;
+  border: 1px solid var(--ed-rule-strong) !important;
+  border-radius: 10px !important;
+  box-shadow: inset 0 1px 0 var(--ed-inset-highlight), var(--ed-shadow-card) !important;
+}
+
+.tool-action-btn,
+.op-btn,
+.dim-btn,
+.viz-tab,
+.chapter-header,
+.section-item {
+  border-radius: 7px !important;
+  transition: all 0.16s var(--ed-ease) !important;
+}
+
+.tool-action-btn,
+.op-btn,
+.dim-btn {
+  background: linear-gradient(180deg, var(--ed-wash) 0%, var(--ed-sheet) 100%) !important;
+  border: 1px solid var(--ed-rule-strong) !important;
+  color: var(--ed-ink) !important;
+}
+
+.tool-action-btn:hover,
+.op-btn:hover,
+.dim-btn:hover {
+  border-color: var(--ed-navy) !important;
+  color: var(--ed-navy) !important;
+  box-shadow: 0 0 12px var(--ed-glow) !important;
+  transform: translateY(-1px);
+}
+
+.op-btn.primary,
+.viz-tab.active,
+.section-item.active {
+  background: linear-gradient(135deg, var(--ed-navy-tint), var(--ed-sheet)) !important;
+  border-color: var(--ed-navy) !important;
+  color: var(--ed-navy) !important;
+  box-shadow: inset 3px 0 0 var(--ed-navy), 0 0 12px var(--ed-glow) !important;
+}
+
+.viz-tab.active {
+  background: linear-gradient(135deg, var(--ed-navy), var(--ed-brass)) !important;
+  color: var(--ed-on-primary) !important;
+  box-shadow: 0 2px 12px var(--ed-glow) !important;
+}
+
+@media (max-width: 768px) {
+  .ed-mod-bar-host {
+    padding: 0 10px;
+    margin: 8px auto;
+  }
+
+  .ed-mod-ribbon {
+    padding: 8px 10px;
+    gap: 8px;
+  }
+
+  .ed-mod-chip-row,
+  .ed-mod-actions {
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .ed-mod-chip-row::-webkit-scrollbar,
+  .ed-mod-actions::-webkit-scrollbar {
+    display: none;
+  }
+}
