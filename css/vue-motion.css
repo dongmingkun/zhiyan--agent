@@ -294,9 +294,18 @@ body {
 }
 
 /* ---------- 4. 首页刊头（Editorial Monograph Masthead） ---------- */
+#view-home > .home-hero,
+#view-home > section,
+#view-home > .home-section {
+  flex-shrink: 0 !important;
+}
+
 .home-hero.home-hero-v2 {
   position: relative;
   overflow: hidden;
+  flex-shrink: 0 !important;
+  height: auto !important;
+  min-height: fit-content !important;
   background: var(--ed-sheet) !important;
   border: 1px solid var(--ed-rule) !important;
   border-radius: 8px !important;
@@ -884,7 +893,8 @@ body.dark-theme .ed-legend-item {
 
 .ed-spec-table td.ed-spec-note {
   padding: 8px 0;
-  font-size: 12px;
+  font-size: 11.5px;
+  line-height: 1.4;
   color: var(--ed-ink-3);
   text-align: right;
 }
