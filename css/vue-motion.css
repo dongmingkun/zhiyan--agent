@@ -328,7 +328,7 @@ body {
   display: none !important;
 }
 
-/* 紧凑学术刊头：为紧随其后的「中心星图」留出黄金首屏视野 */
+/* 紧凑横排学术刊头：单行高效呈现，让「刊头 + 全屏 16 星图」同屏落入第一视口 */
 .home-hero.home-hero-v2 {
   position: relative;
   overflow: hidden;
@@ -339,12 +339,12 @@ body {
   border: 1px solid var(--ed-rule) !important;
   border-radius: 6px !important;
   box-shadow: none !important;
-  padding: 28px 34px 24px !important;
-  margin-bottom: 18px !important;
+  padding: 16px 24px !important;
+  margin-bottom: 12px !important;
   background-image:
-    linear-gradient(to right, rgba(22, 50, 79, 0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(22, 50, 79, 0.04) 1px, transparent 1px) !important;
-  background-size: 32px 32px !important;
+    linear-gradient(to right, rgba(22, 50, 79, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(22, 50, 79, 0.035) 1px, transparent 1px) !important;
+  background-size: 28px 28px !important;
 }
 
 .home-hero.home-hero-v2::before,
@@ -365,100 +365,77 @@ body {
 .home-hero.home-hero-v2 .home-hero-content {
   position: relative;
   z-index: 2;
-  max-width: 960px;
-  margin: 0 auto;
-  text-align: left !important;
-}
-
-.home-hero.home-hero-v2 .home-hero-badge {
-  display: inline-flex !important;
+  max-width: none;
+  margin: 0;
+  display: grid;
+  grid-template-columns: minmax(280px, 1fr) auto;
   align-items: center;
-  gap: 10px;
-  padding: 0 0 8px 0 !important;
-  margin-bottom: 10px !important;
-  background: transparent !important;
-  border: none !important;
-  border-bottom: 1px solid var(--ed-rule-strong) !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  font-size: 12px !important;
-  letter-spacing: 0.08em;
-  color: var(--ed-ink-2) !important;
-}
-
-.home-hero.home-hero-v2 .hhb-name {
-  font-family: var(--ed-serif) !important;
-  font-weight: 700 !important;
-  color: var(--ed-navy) !important;
-  font-size: 13px !important;
-  background: none !important;
-  -webkit-text-fill-color: currentColor !important;
-}
-
-.home-hero.home-hero-v2 .hhb-sub {
-  background: transparent !important;
-  color: var(--ed-ink-3) !important;
-  padding: 0 !important;
-  border-radius: 0 !important;
-}
-
-.home-hero.home-hero-v2 .home-hero-tagline {
-  font-family: var(--ed-serif) !important;
-  font-size: 12.5px !important;
-  color: var(--ed-ink-3) !important;
-  margin-bottom: 6px !important;
+  gap: 10px 24px;
   text-align: left !important;
+}
+
+.home-hero.home-hero-v2 .home-hero-badge,
+.home-hero.home-hero-v2 .home-hero-tagline {
+  display: none !important;
 }
 
 .home-hero.home-hero-v2 .home-hero-title {
+  grid-column: 1;
   font-family: var(--ed-serif) !important;
-  font-size: clamp(24px, 3.2vw, 34px) !important;
+  font-size: clamp(20px, 2.3vw, 26px) !important;
   font-weight: 700 !important;
-  line-height: 1.24 !important;
+  line-height: 1.25 !important;
   letter-spacing: -0.01em !important;
   color: var(--ed-ink) !important;
-  margin-bottom: 10px !important;
+  margin: 0 !important;
   text-align: left !important;
 }
 
 .home-hero.home-hero-v2 .home-hero-accent {
   display: inline !important;
-  margin-left: 12px;
+  margin-left: 10px;
   font-weight: 600 !important;
   color: var(--ed-navy) !important;
   background: none !important;
   -webkit-text-fill-color: currentColor !important;
   border-bottom: 2px solid var(--ed-burgundy);
-  padding-bottom: 2px;
+  padding-bottom: 1px;
 }
 
 .home-hero.home-hero-v2 .home-hero-sub {
-  font-size: 14px !important;
-  line-height: 1.65 !important;
+  grid-column: 1;
+  font-size: 13px !important;
+  line-height: 1.5 !important;
   color: var(--ed-ink-2) !important;
-  max-width: 640px !important;
-  margin: 0 0 16px 0 !important;
+  max-width: none !important;
+  margin: 2px 0 0 0 !important;
   text-align: left !important;
 }
 
-/* 顶部按钮收归下方「中心星图」，避免刊头与星图功能按钮重复 */
 .home-hero.home-hero-v2 .home-hero-actions {
   display: none !important;
 }
 
 .home-hero.home-hero-v2 .home-hero-formulas {
-  justify-content: flex-start !important;
-  gap: 8px !important;
-  padding-top: 14px;
-  border-top: 1px solid var(--ed-rule);
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  display: flex !important;
+  justify-content: flex-end !important;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px !important;
+  padding-top: 0;
+  border-top: none;
+  margin: 0 !important;
 }
 
 #home-formula-strip .hf-formula {
   background: var(--ed-paper) !important;
-  border: 1px solid var(--ed-rule) !important;
+  border: 1px solid var(--ed-rule-strong) !important;
   border-radius: 4px !important;
   color: var(--ed-ink) !important;
-  padding: 5px 11px !important;
+  padding: 4px 10px !important;
+  font-size: 12.5px !important;
   box-shadow: none !important;
   cursor: pointer;
   transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.2s var(--ed-ease) !important;
@@ -479,8 +456,8 @@ body {
 
 .ed-star-fullscreen-shell {
   width: 100%;
-  height: calc(100vh - 72px);
-  min-height: 600px;
+  height: calc(100vh - 164px);
+  min-height: 540px;
   display: flex;
   flex-direction: column;
   background: var(--ed-sheet);
@@ -1754,10 +1731,225 @@ body.ed-star-nav-mode #view-home > .home-section {
   margin-right: auto !important;
 }
 
-/* 中心星图独占全屏宽度（突破 1180px 限制，铺满整个屏幕！） */
+/* 中心星图与单行刊头统一全屏宽度，其余学习区居中 1220px */
+body.ed-star-nav-mode #view-home > .home-hero,
 body.ed-star-nav-mode #view-home > #vue-star-hub-root {
   max-width: none !important;
   width: 100% !important;
+}
+
+/* ============================================================================
+ * 14. 首页结构精简与按需展开学术档案（将 5800px 冗余长页压缩为 2 屏高效工作台）
+ * ============================================================================ */
+
+/* 第二屏双栏学习工作带（今日学习建议 + 我的学习概览并排展示） */
+.ed-home-study-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 18px;
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto 22px !important;
+  flex-shrink: 0 !important;
+  align-items: stretch;
+}
+
+.ed-home-study-row > .home-section {
+  margin: 0 !important;
+  display: flex;
+  flex-direction: column;
+}
+
+.ed-home-study-row .personal-card,
+.ed-home-study-row #home-stats-container {
+  flex: 1;
+}
+
+/* 6 个超长宣讲/测评/架构区块默认按需折叠，避免首页过长打扰日常学习 */
+.ed-dossier-managed {
+  display: none !important;
+}
+
+.ed-dossier-managed.ed-dossier-open {
+  display: block !important;
+  animation: edPageTurn 0.28s var(--ed-ease) both;
+}
+
+/* 底部按需查阅档案栏（给评委/老师/有兴趣的访客一键展开） */
+.ed-dossier-section {
+  margin: 10px auto 18px !important;
+  width: 100%;
+  max-width: 1180px;
+  flex-shrink: 0 !important;
+}
+
+.ed-dossier-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 14px 20px;
+  background: var(--ed-stock);
+  border: 1px solid var(--ed-rule-strong);
+  border-radius: 6px;
+}
+
+.ed-dossier-lead {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ed-dossier-title {
+  font-family: var(--ed-serif);
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--ed-ink);
+}
+
+.ed-dossier-sub {
+  font-size: 12px;
+  color: var(--ed-ink-3);
+}
+
+.ed-dossier-tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ed-dossier-tab {
+  padding: 6px 12px;
+  border-radius: 4px;
+  border: 1px solid var(--ed-rule-strong);
+  background: var(--ed-sheet);
+  color: var(--ed-ink-2);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.ed-dossier-tab:hover {
+  border-color: var(--ed-navy);
+  color: var(--ed-navy);
+}
+
+.ed-dossier-tab.active {
+  background: var(--ed-navy);
+  border-color: var(--ed-navy);
+  color: #F8F6F0;
+  font-weight: 600;
+}
+
+/* 彻底清除“效果演示”残留的亮紫框与亮紫横幅，并把 4 张测评卡改为紧凑 2 列 */
+.home-demo-problem {
+  background: var(--ed-paper) !important;
+  border: 1px solid var(--ed-rule-strong) !important;
+  border-left: 3px solid var(--ed-navy) !important;
+  border-radius: 5px !important;
+}
+
+.home-demo-label {
+  background: var(--ed-navy-tint) !important;
+  color: var(--ed-navy) !important;
+  border: 1px solid rgba(22, 50, 79, 0.22) !important;
+  border-radius: 3px !important;
+}
+
+.home-demo-step {
+  background: var(--ed-paper) !important;
+  border: 1px solid var(--ed-rule) !important;
+  border-radius: 5px !important;
+}
+
+.home-demo-step-title {
+  color: var(--ed-navy) !important;
+}
+
+.home-demo-arrow {
+  color: var(--ed-brass) !important;
+}
+
+.home-demo-result {
+  background: var(--ed-navy) !important;
+  border: 1px solid var(--ed-navy-dark) !important;
+  border-radius: 5px !important;
+  box-shadow: none !important;
+}
+
+.home-demo-result-label {
+  background: rgba(248, 246, 240, 0.16) !important;
+  color: #F8F6F0 !important;
+  border-radius: 3px !important;
+}
+
+.home-demo-result-eq {
+  color: #F8F6F0 !important;
+}
+
+.home-feedback-grid,
+.feedback-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 14px !important;
+}
+
+.qa-arg-grid {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)) !important;
+  gap: 14px !important;
+}
+
+/* 回到顶部按钮学术化，消除亮蓝/亮紫浮球感 */
+.back-to-top {
+  background: var(--ed-sheet) !important;
+  color: var(--ed-navy) !important;
+  border: 1px solid var(--ed-rule-strong) !important;
+  box-shadow: 0 4px 12px rgba(20, 25, 33, 0.10) !important;
+}
+
+.back-to-top:hover {
+  background: var(--ed-navy) !important;
+  color: #F8F6F0 !important;
+}
+
+/* 全宽模式下给所有子视图提供舒适阅读宽度居中，避免超宽屏文字拉太长 */
+body.ed-star-nav-mode #view-knowledge > *,
+body.ed-star-nav-mode #view-tools > *,
+body.ed-star-nav-mode #view-engine > *,
+body.ed-star-nav-mode #view-workflow > *,
+body.ed-star-nav-mode #view-quiz > *,
+body.ed-star-nav-mode #view-practice > *,
+body.ed-star-nav-mode #view-mistakes > *,
+body.ed-star-nav-mode #view-review > *,
+body.ed-star-nav-mode #view-student > *,
+body.ed-star-nav-mode #view-profile > *,
+body.ed-star-nav-mode #view-history > *,
+body.ed-star-nav-mode #view-resources > * {
+  max-width: 1260px;
+  margin-left: auto;
+  margin-right: auto;
+  width: 100%;
+}
+
+@media (max-width: 960px) {
+  .home-hero.home-hero-v2 .home-hero-content {
+    grid-template-columns: 1fr;
+  }
+  .home-hero.home-hero-v2 .home-hero-formulas {
+    grid-column: 1;
+    grid-row: auto;
+    justify-content: flex-start !important;
+    margin-top: 8px !important;
+  }
+  .ed-home-study-row,
+  .home-feedback-grid,
+  .feedback-grid {
+    grid-template-columns: 1fr !important;
+  }
 }
 
 /* 顶部极简学术导航栏（取代笨重左侧竖栏与浮空角标） */
