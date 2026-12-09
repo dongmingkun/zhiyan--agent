@@ -3250,15 +3250,20 @@
       else panel.insertBefore(host, panel.firstChild);
 
       var SAMPLES = [
-        { label: '二阶求逆验算', matrix: '1, 2\n3, 8' },
-        { label: '三阶行列式与秩', matrix: '1, 2, 0\n0, 1, 1\n1, 0, 2' },
-        { label: '实对称特征值', matrix: '2, 1, 0\n1, 2, 0\n0, 0, 3' },
-        { label: '奇异不可逆对照', matrix: '1, 2\n2, 4' }
+        { label: '二阶求逆验算', task: 'inverse', matrix: '1, 2\n3, 8' },
+        { label: '三阶行列式与秩', task: 'det', matrix: '1, 2, 0\n0, 1, 1\n1, 0, 2' },
+        { label: '实对称特征值', task: 'eigen', matrix: '2, 1, 0\n1, 2, 0\n0, 0, 3' },
+        { label: '奇异不可逆对照', task: 'inverse', matrix: '1, 2\n2, 4' }
       ];
 
       Vue.createApp({
         setup: function () {
           function loadSample(s) {
+            var sel = document.getElementById('eng-task');
+            if (sel && s.task && sel.querySelector('option[value="' + s.task + '"]')) {
+              sel.value = s.task;
+              sel.dispatchEvent(new Event('change', { bubbles: true }));
+            }
             var mx = document.getElementById('eng-matrix');
             if (mx) {
               mx.value = s.matrix;

@@ -2080,17 +2080,54 @@ App.Engine = {
         setTimeout(() => this.init(), 100);
         return;
       }
+      const FALLBACK_TASKS = [
+        { key: 'eigen', label: '特征值与特征向量', needs: 'matrix', desc: '求方阵的特征值、特征向量，并验证 Av=λv。' },
+        { key: 'inverse', label: '逆矩阵', needs: 'matrix', desc: '求可逆方阵的逆，并验证 A·A⁻¹=I。' },
+        { key: 'det', label: '行列式', needs: 'matrix', desc: '计算方阵行列式（符号+数值），展示特征多项式。' },
+        { key: 'rank', label: '矩阵的秩', needs: 'matrix', desc: '求秩并给出行最简形 RREF。' },
+        { key: 'solve_linear', label: '解线性方程组', needs: 'matrix+b', desc: '求解 Ax=b，区分唯一解/无穷解/无解，给出通解。' },
+        { key: 'diagonalize', label: '矩阵对角化', needs: 'matrix', desc: '求 P、D 使 A=PDP⁻¹，并验证。' },
+        { key: 'svd', label: '奇异值分解 SVD', needs: 'matrix', desc: '数值分解 A=USVᵀ，并验证重建误差。' },
+        { key: 'qr', label: 'QR 分解', needs: 'matrix', desc: 'Gram–Schmidt 正交化得到 A=QR，验证 Q 正交。' },
+        { key: 'nullspace', label: '零空间 / 基础解系', needs: 'matrix', desc: '求 Ax=0 的基础解系（零空间基）。' },
+        { key: 'orthogonal_project', label: '正交投影', needs: 'vector', desc: '将向量正交投影到给定方向/子空间，几何可视化。' }
+      ];
       try {
-        const data = await fetch('/api/engine/tasks').then(r => r.json());
+        let tasks = [];
+        try {
+          const resp = await fetch('/api/engine/tasks');
+          if (resp && resp.ok) {
+            const data = await resp.json();
+            if (data && Array.isArray(data.tasks) && data.tasks.length) {
+              tasks = data.tasks;
+            }
+          }
+        } catch (_err) {}
+        if (!tasks.length) tasks = FALLBACK_TASKS;
+
         this._meta = {};
-        (data.tasks || []).forEach(t => {
+        sel.innerHTML = '';
+        tasks.forEach(t => {
           this._meta[t.key] = t;
           const o = document.createElement('option');
           o.value = t.key; o.textContent = t.label;
           sel.appendChild(o);
         });
-        sel.addEventListener('change', () => this._onTaskChange());
-        runBtn.addEventListener('click', () => this.run());
+        if (!this._controlsBound) {
+          sel.addEventListener('change', () => this._onTaskChange());
+          runBtn.addEventListener('click', () => this.run());
+          this._controlsBound = true;
+        }
+        // 首次打开时填充默认示例数值，避免空白矩阵直接报错
+        const mxEl = document.getElementById('eng-matrix');
+        const bEl = document.getElementById('eng-b');
+        const vecEl = document.getElementById('eng-vector');
+        const uEl = document.getElementById('eng-u');
+        if (mxEl && !mxEl.value.trim()) mxEl.value = '2, 1\n1, 2';
+        if (bEl && !bEl.value.trim()) bEl.value = '3, 2';
+        if (vecEl && !vecEl.value.trim()) vecEl.value = '3, 2';
+        if (uEl && !uEl.value.trim()) uEl.value = '1, 1';
+
         // v=20260874 引擎矩阵行/列 +/− 按钮事件委托
         // v=20260876 优化:从 document 改为 #view-engine 容器,减少全局拦截开销
         const engView = document.getElementById('view-engine');
@@ -2254,38 +2291,36 @@ App.Engine = {
         inverse: ['1, 2\n3, 4', '2, 1\n1, 2'],
         det: ['1, 2, 3\n0, 4, 5\n1, 0, 6'],
         rank: ['1, 2, 3\n2, 4, 6\n1, 1, 1'],
-        solve_linear: ['2, 1\n1, 1', '1, 1\n2, 3'],
+        solve_linear: ['2, 1\n1, 1 | 3, 2', '1, 1\n2, 3 | 3, 8'],
         diagonalize: ['4, 1\n0, 2', '2, 0\n0, 3'],
         svd: ['3, 2, 2\n2, 3, -2'],
         qr: ['1, 1\n1, 0\n0, 1'],
         nullspace: ['1, 2, 3\n2, 4, 6', '1, 1, 1\n1, 1, 1'],
-        orthogonal_project: ['3, 2', '1, 1'],
+        orthogonal_project: ['3, 2 | 1, 1', '4, 1, 2 | 1, 0, 1'],
       };
       const box = document.getElementById('eng-presets');
       box.innerHTML = '';
       (presets[key] || []).forEach(p => {
         const b = document.createElement('button');
         b.className = 'engine-preset';
+        b.type = 'button';
         b.textContent = p.replace(/\n/g, ' ; ');
         b.addEventListener('click', () => {
+          const parts = p.split('|').map(s => s.trim());
           if (key === 'orthogonal_project') {
             // 投影任务:分别填两个向量
-            const parts = p.split('|').map(s => s.trim());
             if (parts[0]) document.getElementById('eng-vector').value = parts[0];
             if (parts[1]) document.getElementById('eng-u').value = parts[1];
             this._renderEngGrid('vector');
             this._renderEngGrid('u');
             return;
           }
-          document.getElementById('eng-matrix').value = p;
+          document.getElementById('eng-matrix').value = parts[0];
           this._renderEngGrid('matrix');
           // 矩阵 b(若可见)也填入 preset 第二段
-          if (p.includes('|')) {
-            const parts = p.split('|').map(s => s.trim());
-            if (parts[1] && document.getElementById('eng-b-wrap').style.display !== 'none') {
-              document.getElementById('eng-b').value = parts[1];
-              this._renderEngGrid('b');
-            }
+          if (parts[1] && document.getElementById('eng-b-wrap').style.display !== 'none') {
+            document.getElementById('eng-b').value = parts[1];
+            this._renderEngGrid('b');
           }
         });
         box.appendChild(b);
@@ -2294,6 +2329,16 @@ App.Engine = {
     async run() {
       const out = document.getElementById('eng-result');
       const key = document.getElementById('eng-task').value;
+      // 立即同步当前网格输入，避免 80ms 防抖期间点击求解丢失最后输入
+      if (key === 'orthogonal_project') {
+        this._syncEngFromGrid('vector');
+        this._syncEngFromGrid('u');
+      } else {
+        this._syncEngFromGrid('matrix');
+        if (document.getElementById('eng-b-wrap').style.display !== 'none') {
+          this._syncEngFromGrid('b');
+        }
+      }
       let body = { task: key };
       try {
         if (key === 'orthogonal_project') {
