@@ -1820,9 +1820,14 @@
       return chatMsgs.querySelectorAll('.user-message').length;
     }
 
+    function countAllMsgs() {
+      return chatMsgs.querySelectorAll('.message').length;
+    }
+
     var chatState = Vue.reactive({
       mode: detectActiveMode(),
       userTurns: countUserTurns(),
+      msgCount: countAllMsgs(),
       railOpen: window.innerWidth >= 1160,
       railTab: 'matrix',
       promptFilter: '全部'
@@ -1878,7 +1883,10 @@
       if (window.App && typeof App.chatStartNewSession === 'function') {
         App.chatStartNewSession();
       }
-      setTimeout(function () { chatState.userTurns = countUserTurns(); }, 60);
+      setTimeout(function () {
+        chatState.userTurns = countUserTurns();
+        chatState.msgCount = countAllMsgs();
+      }, 60);
     }
 
     function toggleRail() {
@@ -1890,6 +1898,7 @@
     if (typeof MutationObserver !== 'undefined') {
       var mo = new MutationObserver(function () {
         chatState.userTurns = countUserTurns();
+        chatState.msgCount = countAllMsgs();
       });
       mo.observe(chatMsgs, { childList: true });
     }
@@ -1956,7 +1965,12 @@
       },
       template:
         '<Transition name="ed-chat-fade">' +
-          '<div v-if="chatState.userTurns === 0" class="ed-chat-starter-wrap">' +
+          '<div v-if="chatState.userTurns === 0" class="ed-chat-starter-wrap" :class="{ \'is-empty-canvas\': chatState.msgCount === 0 }">' +
+            '<div v-if="chatState.msgCount === 0" class="ed-chat-empty-hero">' +
+              '<div class="ed-chat-empty-emblem" aria-hidden="true">✦</div>' +
+              '<div class="ed-chat-empty-title">准备就绪 · 开启新一轮线代推导</div>' +
+              '<div class="ed-chat-empty-sub">直接输入题目、点击下方高频实战卡片，或使用右侧矩阵构造器一键生成</div>' +
+            '</div>' +
             '<div class="ed-chat-starter-label"><span>✦ 推荐实战切入 · 点击一键推导并验证</span><span class="ed-chat-starter-mono">VUE 3 WORKBENCH</span></div>' +
             '<div class="ed-chat-starter-grid">' +
               '<button v-for="c in cards" :key="c.code" type="button" class="ed-chat-starter-card" @click="ask(c.prompt)">' +
