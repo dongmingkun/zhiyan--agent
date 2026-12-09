@@ -4359,13 +4359,26 @@ html[data-ed-palette="academic-paper"] #home-formula-strip .hf-formula {
  * 19. Vue 3 智能问答工作台精装样式（双栏矩阵工坊 + 一体化悬浮输入台 + 实战启动卡）
  * ============================================================================ */
 
-/* 隐藏旧版冗余顶栏与分散的模式栏（保留 DOM 节点供原 JS 事件兼容） */
-#view-chat.ed-chat-vue-enhanced > .page-header,
-#view-chat.ed-chat-vue-enhanced > .chat-mode-bar,
-#view-chat.ed-chat-vue-enhanced .chat-m-header,
-#view-chat.ed-chat-vue-enhanced .chat-quick-chips,
-#view-chat.ed-chat-vue-enhanced .chat-bar-toggle {
+/* 隐藏旧版冗余顶栏、返回条与分散的移动端模式/快捷条（高优先级压制 body.mobile-mode 规则） */
+html body #view-chat.ed-chat-vue-enhanced > .page-header,
+html body #view-chat.ed-chat-vue-enhanced > .chat-mode-bar,
+html body #view-chat.ed-chat-vue-enhanced .back-home-bar,
+html body #view-chat.ed-chat-vue-enhanced .chat-m-header,
+html body #view-chat.ed-chat-vue-enhanced .chat-quick-chips,
+html body #view-chat.ed-chat-vue-enhanced .chat-bar-toggle,
+html body.mobile-mode #view-chat.ed-chat-vue-enhanced .page-header,
+html body.mobile-mode #view-chat.ed-chat-vue-enhanced .chat-mode-bar,
+html body.mobile-mode #view-chat.ed-chat-vue-enhanced .back-home-bar,
+html body.mobile-mode #view-chat.ed-chat-vue-enhanced .chat-m-header,
+html body.mobile-mode #view-chat.ed-chat-vue-enhanced .chat-quick-chips,
+html body.mobile-mode #view-chat.ed-chat-vue-enhanced .chat-bar-toggle {
   display: none !important;
+}
+
+#view-chat.ed-chat-vue-enhanced #chat-personal-strip a,
+#view-chat.ed-chat-vue-enhanced #chat-personal-strip button {
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
 }
 
 #view-chat.ed-chat-vue-enhanced.active {
@@ -4541,6 +4554,45 @@ body.mobile-mode #view-chat.ed-chat-vue-enhanced #chat-messages {
   max-width: 900px;
   width: calc(100% - 28px);
   margin: 0 auto 12px;
+}
+
+.ed-chat-empty-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+  padding: 18px 16px 20px;
+  margin-bottom: 12px;
+  border-radius: 12px;
+  border: 1px dashed var(--ed-rule-strong);
+  background: radial-gradient(ellipse 70% 80% at 50% 40%, var(--ed-navy-tint) 0%, transparent 78%);
+}
+
+.ed-chat-empty-emblem {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  border: 1.5px solid var(--ed-navy);
+  background: var(--ed-sheet);
+  color: var(--ed-navy);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  box-shadow: 0 0 20px var(--ed-glow);
+}
+
+.ed-chat-empty-title {
+  font-family: var(--ed-serif);
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--ed-ink);
+}
+
+.ed-chat-empty-sub {
+  font-size: 12.5px;
+  color: var(--ed-ink-2);
 }
 
 .ed-chat-starter-label {
@@ -5169,7 +5221,8 @@ html[data-ed-palette="academic-paper"] .ed-chat-starter-card {
 
 @media (max-width: 768px) {
   #view-chat.ed-chat-vue-enhanced.active {
-    height: calc(100vh - 48px - 56px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
+    height: calc(100vh - 48px - env(safe-area-inset-top, 0px)) !important;
+    padding-bottom: env(safe-area-inset-bottom, 0px) !important;
   }
 
   .ed-chat-studio-head {
@@ -5240,6 +5293,6 @@ html[data-ed-palette="academic-paper"] .ed-chat-starter-card {
 
   .ed-chat-workspace.is-rail-open .ed-chat-rail-host {
     top: calc(48px + env(safe-area-inset-top, 0px));
-    bottom: calc(56px + env(safe-area-inset-bottom, 0px));
+    bottom: 0;
   }
 }
